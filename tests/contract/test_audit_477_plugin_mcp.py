@@ -197,6 +197,27 @@ def test_interior_whitespace_is_preserved(tmp_path: Path) -> None:
     assert "KEY=a b\n" in out.stdout and "URL=https://pb.example/x y\n" in out.stdout
 
 
+@pytest.mark.parametrize(
+    "backend, shown",
+    [
+        ("https://user:password@pb.example:8443/api/v1?token=x#frag", None),
+        ("https://pb.example:8443/path?token=x", "https://pb.example:8443"),
+        ("https://u:p/ss@pb.example/", None),
+        ("https://u:pw@/x?token=x", None),
+    ],
+)
+def test_launcher_logs_only_scheme_host_port_never_credentials(tmp_path: Path, backend: str, shown) -> None:
+    out = _env_printing_launcher(
+        tmp_path, {"TRAIGENT_PLUGIN_API_KEY": "k", "TRAIGENT_PLUGIN_BACKEND_URL": backend}
+    )
+    for secret in ("user", "password", "token", "x#", "frag", "/api", "u:p", "ss@", "pw"):
+        assert secret not in out.stderr
+    if shown:
+        assert f"using backend {shown}\n" in out.stderr
+    else:
+        assert "URL not shown" in out.stderr
+
+
 def test_launcher_needs_no_external_tools_on_path(tmp_path: Path) -> None:
     out = _env_printing_launcher(
         tmp_path,

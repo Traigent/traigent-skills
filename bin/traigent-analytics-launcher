@@ -38,7 +38,27 @@ fi
 unset _pk _pb
 if [ -n "${TRAIGENT_API_KEY:-}" ]; then
   if [ -n "${TRAIGENT_BACKEND_URL:-}" ]; then
-    echo "traigent-analytics MCP: using backend ${TRAIGENT_BACKEND_URL}" >&2
+    # Log scheme://host[:port] only. Any "@" (userinfo) or an unexpected shape logs a
+    # fixed message without echoing the input.
+    _lu=
+    case "$TRAIGENT_BACKEND_URL" in
+      *@*) ;;
+      https://?* | http://?*)
+        _ls=${TRAIGENT_BACKEND_URL%%://*}
+        _la=${TRAIGENT_BACKEND_URL#*://}
+        _la=${_la%%[/?#]*}
+        case "$_la" in
+          '' | *[!A-Za-z0-9.:[\]-]* | [!A-Za-z0-9[]*) ;;
+          *) _lu="${_ls}://${_la}" ;;
+        esac
+        ;;
+    esac
+    if [ -n "$_lu" ]; then
+      echo "traigent-analytics MCP: using backend ${_lu}" >&2
+    else
+      echo "traigent-analytics MCP: using a custom backend (URL not shown)" >&2
+    fi
+    unset _lu _ls _la
   else
     echo "traigent-analytics MCP: no backend URL set, using the Traigent cloud default" >&2
   fi
