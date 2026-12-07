@@ -128,8 +128,7 @@ The script writes these files into `--output-dir`:
   raw/adjusted p-values, family size, and inference status), `n_trials`, `skipped_non_completed`,
   `skipped_missing_objective`, `alpha`, `objective`, `objective_unit`, native-unit per-knob
   `objective_spread`, run-level native-unit `heldout_objective_delta`,
-  `heldout_cost_delta_pct`, and `caption`. Compatibility fields `accuracy_pp` and
-  `heldout_accuracy_pp` are present only for `--objective accuracy --objective-unit fraction`. When no knob had two observed
+  `heldout_cost_delta_pct`, and `caption`. When no knob had two observed
   values, `top_variables` is empty and the caption (and the SVG footer) says no tuned variable
   could be ranked, rather than giving a confidence label.
 - `sdk_cross_check.json`: the SDK variance-based cross-check (`computed`, `note`, `results`);

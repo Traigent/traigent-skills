@@ -73,13 +73,14 @@ def test_native_metrics_are_not_percentage_claims(tmp_path, objective, values):
     assert '20000' not in svg
 
 
-def test_explicit_fraction_retains_accuracy_compatibility(tmp_path):
+def test_explicit_fraction_reports_native_spread_only(tmp_path):
     result, output = run_card(tmp_path, extra=('--objective-unit', 'fraction'))
     assert result.returncode == 0, result.stderr
     card = json.loads((output / 'video_card.json').read_text())
     assert card['objective_unit'] == 'fraction'
     assert card['top_variables'][0]['objective_spread'] == pytest.approx(0.1)
-    assert card['top_variables'][0]['accuracy_pp'] == 10.0
+    assert 'accuracy_pp' not in card['top_variables'][0]
+    assert 'heldout_accuracy_pp' not in card
     assert '10.0 pp' in (output / 'significant_variables.svg').read_text()
     assert '20.0%' in (output / 'significant_variables.svg').read_text()
 

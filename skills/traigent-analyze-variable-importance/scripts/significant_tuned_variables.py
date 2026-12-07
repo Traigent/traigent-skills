@@ -1283,9 +1283,6 @@ def build_video_card_payload(
         )
 
     objective_display_units(objective_unit)
-    if objective == "accuracy" and objective_unit == "fraction":
-        for entry, row in zip(top_variables, rows[:top_k]):
-            entry["accuracy_pp"] = round_float(row.spread * 100.0)
 
     has_heldout = heldout_objective_delta is not None or heldout_cost_delta_pct is not None
     if has_heldout:
@@ -1331,8 +1328,6 @@ def build_video_card_payload(
         "heldout_cost_delta_pct": round_float_or_none(heldout_cost_delta_pct),
         "caption": caption,
     }
-    if objective == "accuracy" and objective_unit == "fraction":
-        payload["heldout_accuracy_pp"] = round_float_or_none(heldout_objective_delta * 100.0 if heldout_objective_delta is not None else None)
     return payload
 
 
