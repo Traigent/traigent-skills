@@ -78,3 +78,38 @@ def test_initial_failure_and_malformed_experiments_do_not_become_empty_accounts(
     record, _ = inspect(Transport(experiments, status=status))
     assert record["discovery"]["complete"] is False
     assert record["completed_runs"] == []
+
+
+class ShapeTransport(Transport):
+    """Serves a chosen ``data`` shape for the experiment and run listings."""
+
+    def __init__(self, experiments_data, runs_data):
+        super().__init__([])
+        self.experiments_data = experiments_data
+        self.runs_data = runs_data
+
+    def request(self, method, path):
+        self.paths.append(path)
+        data = self.experiments_data if path.startswith("/api/v1/experiments?") else self.runs_data
+        return {"success": True, "data": data}, {
+            "method": method, "path": path, "status": 200,
+            "response_bytes": 0, "elapsed_ms": 0,
+        }
+
+
+RUN = {"run_id": "found", "status": "completed"}
+
+
+@pytest.mark.parametrize("experiments_data", [[{"id": "a"}], {"experiments": [{"id": "a"}]}, {"items": [{"id": "a"}]}])
+@pytest.mark.parametrize("runs_data", [[RUN], {"runs": [RUN]}, {"results": [RUN]}])
+def test_every_allowed_response_shape_is_read(experiments_data, runs_data):
+    record, _ = inspect(ShapeTransport(experiments_data, runs_data))
+    assert record["completed_runs"] == ["found"]
+    assert record["discovery"]["complete"] is True
+
+
+@pytest.mark.parametrize("bad", ["text", 7, None])
+def test_unexpected_shape_fails_closed_without_crashing(bad):
+    record, text = inspect(ShapeTransport(bad, bad))
+    assert record["completed_runs"] == []
+    assert record["discovery"]["complete"] is False

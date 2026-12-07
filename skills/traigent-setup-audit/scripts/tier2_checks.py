@@ -1113,14 +1113,20 @@ class Transport:
             return None, entry
 
 
-def envelope_data(payload: object) -> dict | None:
-    """The service's ``data`` object, or None when the envelope is not one."""
+def envelope_data(payload: object, allow_list: bool = False) -> dict | list | None:
+    """The service's ``data`` object, or None when the envelope is not one.
+
+    Only the two discovery listings pass ``allow_list``: their ``data`` may be
+    the list itself. Every other check still requires an object.
+    """
     if not isinstance(payload, dict):
         return None
     if payload.get("success") is not True:
         return None
     data = payload.get("data")
-    return data if isinstance(data, dict) else None
+    if isinstance(data, dict) or (allow_list and isinstance(data, list)):
+        return data
+    return None
 
 
 def safe_dump(value: object, api_key: str) -> str | None:
@@ -1214,7 +1220,7 @@ UNEXPECTED = (
 
 
 def report_result(check_id: str, entry: dict, payload: object, api_key: str,
-                  out: list[str]) -> dict:
+                  out: list[str], allow_list: bool = False) -> dict:
     """Print one endpoint's outcome honestly and return the relay record."""
     status = entry.get("status")
     shown = f"{entry['method']} {entry['path']} -> "
@@ -1244,7 +1250,7 @@ def report_result(check_id: str, entry: dict, payload: object, api_key: str,
         record["relayed"] = False
         return record
 
-    data = envelope_data(payload)
+    data = envelope_data(payload, allow_list)
     if data is None:
         out.append(f"  {UNEXPECTED}")
         record["relayed"] = False
@@ -1264,8 +1270,9 @@ def report_result(check_id: str, entry: dict, payload: object, api_key: str,
     out.append("  the service returned, verbatim:")
     out.extend("  " + line for line in dumped.splitlines())
     out.append("  relayed as returned:")
-    for line in relay_lines(data):
-        out.append(f"  - {line}")
+    if isinstance(data, dict):
+        for line in relay_lines(data):
+            out.append(f"  - {line}")
     record["relayed"] = True
     record["data"] = data
     return record
@@ -1329,8 +1336,17 @@ def run_example_scoring(transport: Transport, run_id: str, out: list[str]) -> di
     return record
 
 
-def _discovery_list(data: dict | None, keys: tuple[str, ...]) -> tuple[list[dict], bool]:
-    """Keep usable results, but distinguish an empty list from unreadable rows."""
+def _discovery_list(
+    data: dict | list | None, keys: tuple[str, ...]
+) -> tuple[list[dict], bool]:
+    """Keep usable results, but distinguish an empty list from unreadable rows.
+
+    The data may be the list itself or an object holding it under one of
+    ``keys``; any other shape is unreadable (``readable`` False), never a crash.
+    """
+    if isinstance(data, list):
+        return ([item for item in data if isinstance(item, dict)],
+                all(isinstance(item, dict) for item in data))
     if isinstance(data, dict):
         for key in keys:
             values = data.get(key)
@@ -1353,7 +1369,9 @@ def _collect_run_rows(
         payload, entry = transport.request(
             "GET", f"/api/v1/experiment-runs/{segment(experiment_id)}/runs"
         )
-        result = report_result("list-runs", entry, payload, transport.api_key, out)
+        result = report_result(
+            "list-runs", entry, payload, transport.api_key, out, allow_list=True
+        )
         # A failed or refused payload is not a source of usable rows, even if
         # it happens to carry a success-shaped body.
         runs, readable = _discovery_list(result.get("data"), ("runs", "items", "results"))
@@ -1389,7 +1407,9 @@ def run_list_runs(transport: Transport, out: list[str]) -> dict:
     payload, entry = transport.request(
         "GET", f"/api/v1/experiments?limit={EXPERIMENTS_PAGE_LIMIT}"
     )
-    record = report_result("list-runs", entry, payload, transport.api_key, out)
+    record = report_result(
+        "list-runs", entry, payload, transport.api_key, out, allow_list=True
+    )
     experiments, readable = _discovery_list(
         record.get("data"), ("experiments", "items", "results")
     )
