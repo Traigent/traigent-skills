@@ -1375,6 +1375,17 @@ def _collect_run_rows(
         # A failed or refused payload is not a source of usable rows, even if
         # it happens to carry a success-shaped body.
         runs, readable = _discovery_list(result.get("data"), ("runs", "items", "results"))
+        statusless = [
+            run for run in runs
+            if run.get("run_id")
+            and not (isinstance(run.get("status"), str) and run["status"].strip())
+        ]
+        if statusless:
+            discovery["complete"] = False
+            discovery.setdefault("notes", []).append(
+                f"{len(statusless)} run(s) in experiment {experiment_id} carry no "
+                "readable status, so completeness cannot be determined"
+            )
         if not readable or any(not run.get("run_id") for run in runs):
             discovery["complete"] = False
             discovery["failed_experiments"].append(experiment_id)

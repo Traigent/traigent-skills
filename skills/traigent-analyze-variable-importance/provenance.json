@@ -1,6 +1,6 @@
 {
   "schema": "skill-provenance/v1",
-  "doc_hash": "4d42eb443c7c150d",
+  "doc_hash": "4d740718e3404710",
   "entries": [
     {
       "edit_id": "genesis",
@@ -214,7 +214,7 @@
       "run_id": null,
       "timestamp": "2026-11-04T16:34:10.879712Z",
       "doc_before_hash": "6862fe75c3efe7bc",
-      "doc_after_hash": "4d42eb443c7c150d",
+      "doc_after_hash": "4d740718e3404710",
       "note": "Document fixed-card top-k capacity and explicit native/fraction objective units, neutral metric payload fields, and accuracy compatibility migration for issues #483 and #484.",
       "source_type": "agent"
     }
