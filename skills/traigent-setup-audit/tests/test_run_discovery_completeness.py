@@ -113,3 +113,12 @@ def test_unexpected_shape_fails_closed_without_crashing(bad):
     record, text = inspect(ShapeTransport(bad, bad))
     assert record["completed_runs"] == []
     assert record["discovery"]["complete"] is False
+
+
+def test_run_without_status_makes_discovery_incomplete_with_note():
+    transport = Transport([{"id": "a"}], {"a": (200, {"runs": [{"run_id": "r1"}]})})
+    record, text = inspect(transport)
+    assert record["completed_runs"] == []
+    assert record["discovery"]["complete"] is False
+    assert any("no readable status" in n for n in record["discovery"]["notes"])
+    assert "incomplete" in text

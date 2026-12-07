@@ -2377,8 +2377,11 @@ def _read_dataset(
     if raw.skipped:
         return None, f"{rel} {raw.skipped}"
     if raw.not_rows:
-        if named or raw.nested_rows or file_names_holdout(rel):
-            return None, f"{rel} {raw.not_rows}"
+        # A file whose rows were all rejected is a damaged dataset, not a
+        # config file: keep the rejection note in the skip line either way.
+        if named or raw.nested_rows or raw.non_object_rows or file_names_holdout(rel):
+            detail = "; ".join([raw.not_rows, *raw.notes])
+            return None, f"{rel} {detail}"
         return None, None
     if not named and _mostly_without_input(raw.rows):
         return None, None

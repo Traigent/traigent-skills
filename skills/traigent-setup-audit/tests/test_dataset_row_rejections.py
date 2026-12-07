@@ -64,3 +64,16 @@ def test_clean_fixture_and_missing_input_control_still_work(tmp_path):
     path.write_text('[{"expected_output": "answer"}]')
     dataset = audit.analyse_dataset(path, tmp_path, audit.load_rows(path))
     assert dataset.rows_without_sdk_input == 1
+
+
+@pytest.mark.parametrize("explicit", [False, True])
+def test_all_rejected_rows_keep_rejection_note(tmp_path, explicit):
+    root = tmp_path / "project"
+    root.mkdir()
+    path = root / "dataset.json"
+    path.write_text(json.dumps([None, 17]))
+    extra = ["--dataset", str(path)] if explicit else []
+    report, card = _run(root, tmp_path / "out", *extra)
+    text = json.dumps(report) + card
+    assert "2 non-object row(s) were rejected" in text
+    assert "positions, one-based: 1, 2" in text
