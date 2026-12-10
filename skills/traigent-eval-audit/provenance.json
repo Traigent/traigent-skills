@@ -1,6 +1,6 @@
 {
   "schema": "skill-provenance/v1",
-  "doc_hash": "43e36beb01169123",
+  "doc_hash": "ccf3148fa3a76d45",
   "reference_hashes": {
     "references/economics-characterization.v0.md": "e6df1645696c6290",
     "references/scorer-equivalence-check.md": "342206c06a38a6e9",
@@ -230,6 +230,17 @@
       "doc_before_hash": "3cc5079a5e2c93e4",
       "doc_after_hash": "43e36beb01169123",
       "note": "Customer-owned key does not make the judge local; hosted judge receives example content.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "evaluator-promotion-project-paths-2026-12-11",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-11T00:00:00Z",
+      "doc_before_hash": "43e36beb01169123",
+      "doc_after_hash": "ccf3148fa3a76d45",
+      "note": "point the two evaluator-promotion routes at project-scoped addresses (/api/v1/projects/{project_id}/analytics/runs/{run_id}/evaluator-promotion[/evaluate]) and bump metadata.version to 1.1.16",
       "source_type": "agent"
     }
   ]
