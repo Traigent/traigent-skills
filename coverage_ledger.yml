@@ -376,8 +376,8 @@ waivers:
   "be:GET /api/v1beta/projects/<string:project_id>/experiments/<experiment_id>":
     reason: v1beta hosted evaluation/observability/prompts surface; portal-first, skills teach the SDK local/hybrid path — revisit when v1beta is promoted to v1
     owner: nimrodbusany
-  "be:GET /api/v1beta/projects/<string:project_id>/experiments/<experiment_id>/export":
-    reason: v1beta hosted evaluation/observability/prompts surface; portal-first, skills teach the SDK local/hybrid path — revisit when v1beta is promoted to v1
+  "be:GET /api/v1/projects/<string:project_id>/experiments/<experiment_id>/export":
+    reason: portal-first experiment export download; no skill or SDK accessor teaches it yet
     owner: nimrodbusany
   "be:GET /api/v1beta/projects/<string:project_id>/experiments/admin/stats":
     reason: v1beta hosted evaluation/observability/prompts surface; portal-first, skills teach the SDK local/hybrid path — revisit when v1beta is promoted to v1
