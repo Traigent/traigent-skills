@@ -2162,7 +2162,7 @@
     {
       "blueprint": "experiment",
       "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/experiments/<experiment_id>/export",
+      "path_template": "/api/v1/projects/<string:project_id>/experiments/<experiment_id>/export",
       "source_file": "src/routes/experiment_routes.py"
     },
     {
