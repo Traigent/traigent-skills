@@ -51,7 +51,7 @@ URL_RE = re.compile(
     r"(?:(?P<method>GET|POST|PUT|PATCH|DELETE)\s+)?"
     r"(?P<url>"
     r"/api/v1beta/[^\s`\"\)]+"  # any v1beta route (explicit prefix required)
-    r"|/(?:api/v1/)?"
+    r"|/(?:api/v1/(?:projects/[^/\s`\"\)]+/)?)?"
     r"(?:datasets|analytics|experiment-runs|experiment-groups|optimization-comparisons"
     r"|optimization/plan|sessions|hybrid|keys|best-configs|auth|guidance)"
     r"(?![\w-])"  # family must end here (no /authoring, /keyset, ...)

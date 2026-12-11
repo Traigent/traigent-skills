@@ -262,6 +262,7 @@ skills:
       references/task-type.md: "0.28.0"
     backend_prefixes:
       - /api/v1/analytics/runs
+      - /api/v1/projects
     modules:
       - traigent.api.decorators
       - traigent.api.types
