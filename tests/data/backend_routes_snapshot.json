@@ -452,7 +452,7 @@
     {
       "blueprint": "evaluator_promotion",
       "method": "GET",
-      "path_template": "/api/v1/analytics/runs/<string:run_id>/evaluator-promotion",
+      "path_template": "/api/v1/projects/<string:project_id>/analytics/runs/<string:run_id>/evaluator-promotion",
       "source_file": "src/routes/evaluator_promotion_routes.py"
     },
     {
@@ -2810,7 +2810,7 @@
     {
       "blueprint": "evaluator_promotion",
       "method": "POST",
-      "path_template": "/api/v1/analytics/runs/<string:run_id>/evaluator-promotion/evaluate",
+      "path_template": "/api/v1/projects/<string:project_id>/analytics/runs/<string:run_id>/evaluator-promotion/evaluate",
       "source_file": "src/routes/evaluator_promotion_routes.py"
     },
     {
