@@ -60,6 +60,12 @@ except ProbeNetworkAttempt:
     pass
 else:
     imported = True
+# litellm >= 1.113 starts its pricing-map fetch on a background thread at import
+# and stops it at interpreter exit; wait for that attempt so it is observed.
+import threading
+for _t in threading.enumerate():
+    if _t.name == "litellm-model-cost-map-refresh":
+        _t.join(30)
 print("EGRESS_JSON=" + json.dumps({"lookups": lookups, "imported": imported}), flush=True)
 """
 
@@ -75,7 +81,8 @@ def _cost_map_listener() -> Iterator[tuple[str, list[str]]]:
 
     litellm 1.111.0 moved the pricing-map download into a native extension, which
     resolves and connects below Python's ``socket`` module, so the in-process spy
-    cannot see it (the fetch still happens at import). Pointing
+    cannot see it (the fetch still happens at import; since 1.113 on a background
+    thread, which the probe joins before exiting). Pointing
     ``LITELLM_MODEL_COST_MAP_URL`` at this listener observes the attempt on every
     litellm version without anything leaving the machine.
     """
