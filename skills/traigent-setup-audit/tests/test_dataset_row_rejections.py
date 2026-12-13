@@ -77,3 +77,17 @@ def test_all_rejected_rows_keep_rejection_note(tmp_path, explicit):
     text = json.dumps(report) + card
     assert "2 non-object row(s) were rejected" in text
     assert "positions, one-based: 1, 2" in text
+
+
+@pytest.mark.parametrize("explicit", [False, True])
+def test_malformed_line_plus_non_object_row_reports_both(tmp_path, explicit):
+    root = tmp_path / "project"
+    root.mkdir()
+    path = root / "dataset.jsonl"
+    path.write_text("null\nbroken json\n")
+    extra = ["--dataset", str(path)] if explicit else []
+    report, card = _run(root, tmp_path / "out", *extra)
+    text = json.dumps(report) + card
+    assert "1 were not valid JSON" in text
+    assert "1 non-object row(s) were rejected" in text
+    assert "positions, one-based: 1" in text

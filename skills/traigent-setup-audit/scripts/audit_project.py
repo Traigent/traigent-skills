@@ -2375,7 +2375,8 @@ def _read_dataset(
     raw = load_rows(path)
     rel = relative(path, root)
     if raw.skipped:
-        return None, f"{rel} {raw.skipped}"
+        detail = "; ".join([raw.skipped, *raw.notes])
+        return None, f"{rel} {detail}"
     if raw.not_rows:
         # A file whose rows were all rejected is a damaged dataset, not a
         # config file: keep the rejection note in the skip line either way.
