@@ -116,6 +116,8 @@ def run_cli(
         str(trials),
         "--objective",
         "accuracy",
+        "--objective-unit",
+        "fraction",
         "--top-k",
         "4",
         "--confidence",
@@ -476,7 +478,7 @@ def test_unknown_and_adaptive_designs_never_confirm_effect() -> None:
 
 
 def test_video_card_uses_per_knob_effect_not_run_level_delta(tmp_path: Path) -> None:
-    """Issue #231: per-knob accuracy_pp is the knob's own effect, not the run delta."""
+    """Issue #231: per-knob objective_spread is the knob's own effect, not the run delta."""
     module = _load_module()
     trials = []
     for i in range(30):
@@ -502,18 +504,21 @@ def test_video_card_uses_per_knob_effect_not_run_level_delta(tmp_path: Path) -> 
         top_k=4,
         n_trials=len(trials),
         objective="accuracy",
+        objective_unit="fraction",
         heldout=heldout,
     )
 
     top = {entry["knob"]: entry for entry in payload["top_variables"]}
     # Each knob reports its OWN spread, not the shared run-level +18.0.
     for knob, entry in top.items():
-        assert entry["accuracy_pp"] == module.round_float(by_knob[knob].spread * 100.0)
-        assert entry["accuracy_pp"] != 18.0
+        assert "accuracy_pp" not in entry
+        assert entry["objective_spread"] == pytest.approx(by_knob[knob].spread)
+        assert entry["objective_spread"] != 0.18
     # The 'schema' knob (real effect) must differ from 'style' (noise).
-    assert top["schema"]["accuracy_pp"] != top["style"]["accuracy_pp"]
+    assert top["schema"]["objective_spread"] != top["style"]["objective_spread"]
     # Run-level delta is preserved once, at card level.
-    assert payload["heldout_accuracy_pp"] == 18.0
+    assert "heldout_accuracy_pp" not in payload
+    assert payload["heldout_objective_delta"] == 0.18
 
 
 @pytest.mark.parametrize("value", [float("nan"), float("inf"), True])
@@ -948,7 +953,8 @@ def test_empty_ranking_card_and_svg_say_nothing_was_ranked(
     assert "directional only" not in caption
     assert "mixed confidence" not in caption
     # Genuine heldout context stays, as run-level context only.
-    assert card["heldout_accuracy_pp"] == (18.0 if with_heldout else None)
+    assert "heldout_accuracy_pp" not in card
+    assert card["heldout_objective_delta"] == (0.18 if with_heldout else None)
     assert ("run-level heldout optimized-vs-baseline +18.00 pp" in caption) is with_heldout
     footer = [
         node.text or ""
@@ -1273,7 +1279,7 @@ def test_a_skipped_row_with_text_that_is_not_unicode_does_not_stop_the_run(
     ("case", "json_path"),
     [
         ("cost", 'video_card.json["top_variables"][0]["cost_delta_pct"]'),
-        ("heldout", 'video_card.json["heldout_accuracy_pp"]'),
+        ("heldout", 'video_card.json["heldout_objective_delta"]'),
     ],
 )
 def test_overflowing_derived_value_publishes_nothing_and_names_the_field(
