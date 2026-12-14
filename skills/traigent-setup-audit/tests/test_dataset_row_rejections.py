@@ -91,3 +91,18 @@ def test_malformed_line_plus_non_object_row_reports_both(tmp_path, explicit):
     assert "1 were not valid JSON" in text
     assert "1 non-object row(s) were rejected" in text
     assert "positions, one-based: 1" in text
+
+
+@pytest.mark.parametrize("suffix", ["json", "jsonl"])
+def test_discovered_file_without_input_keys_keeps_rejection_note(tmp_path, suffix):
+    root = tmp_path / "project"
+    root.mkdir()
+    path = root / f"dataset.{suffix}"
+    values = [{"expected_output": "answer"}, None]
+    path.write_text(
+        json.dumps(values) if suffix == "json" else "\n".join(map(json.dumps, values))
+    )
+    report, card = _run(root, tmp_path / "out")
+    text = json.dumps(report) + card
+    assert "1 non-object row(s) were rejected" in text
+    assert "positions, one-based: 2" in text

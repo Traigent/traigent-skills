@@ -2385,6 +2385,13 @@ def _read_dataset(
             return None, f"{rel} {detail}"
         return None, None
     if not named and _mostly_without_input(raw.rows):
+        if raw.non_object_rows:
+            # Dropped as a config file, but rows were rejected: a partly
+            # invalid dataset must never read as an all-clear.
+            detail = "; ".join(
+                ["not read as a dataset (no input-like rows)", *raw.notes]
+            )
+            return None, f"{rel} {detail}"
         return None, None
     return analyse_dataset(path, root, raw, label_field), None
 
