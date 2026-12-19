@@ -70,8 +70,8 @@ run's independent correctness signal — execution match, unit-test pass, or exa
 the task allows one. Choosing a task shape that admits such a signal is the single biggest
 thing you control here.
 
-The verdict is read through `GET /api/v1/analytics/runs/{run_id}/evaluator-quality` (viewer
-role), which returns a deliberately coarse projection: a verdict, opaque evaluator identifiers,
+The verdict is read through `GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/evaluator-quality` (viewer
+role; the project is explicit), which returns a deliberately coarse projection: a verdict, opaque evaluator identifiers,
 and a bounded confidence figure. Internal detail is not returned — do not attempt to
 reconstruct it or to reimplement the audit client-side.
 
@@ -111,7 +111,7 @@ protocol already run once: start from what it left open, on the customer's own e
 
 When the Traigent service recommends the operation `check_scorer_equivalence` for a run, follow
 **`references/scorer-equivalence-check.md`** (read it from this skill's directory). In short: the
-agent fetches the example ids the check refers to, verifies them against the instruction's digest
+agent takes the example ids the check refers to (stopping if the service has not supplied them), verifies them against the instruction's digest
 (`scripts/equivalence_result.py verify-selection`; stop if it fails), then for each id judges the example's distinct failing
 answers against the reference with the user's own model (never a Traigent-hosted judge) and a frozen judge prompt
 (protocol `p3b-v1`), in both orders with a strict one-word parse, after the user approves the paid
@@ -322,12 +322,9 @@ settings without that field. Without an independent correctness signal registere
 run, the audit abstains. Upgrade to traigent 0.28.0 or later to declare a task category;
 upgrading alone does not establish anchor coverage.
 
-The promotion gate itself is served by two advisory, anchor-gated endpoints over one optimization run:
+The promotion gate itself is an advisory, anchor-gated decision over one optimization run. This skill no longer teaches a request for it: a public read or write for promotion decisions is not offered in this release.
 
-- `POST /api/v1/analytics/runs/{run_id}/evaluator-promotion/evaluate` (editor role) — computes and **persists** an advisory challenger-vs-incumbent promotion decision from evaluator fingerprints (`challenger_fingerprint` required, optional `incumbent_fingerprint`, `delta`, `min_pairs`). It never mutates experiments, sessions, evaluator configs, or optimization state — the decision record is advisory.
-- `GET /api/v1/analytics/runs/{run_id}/evaluator-promotion` (viewer role) — lists the run's persisted advisory promotion decisions, newest first (`limit` up to 100).
-
-Treat the returned decision as the promotion-gate evidence; do not recompute or overrule it locally.
+Do not recompute or overrule a promotion decision locally.
 
 ## See Also
 
