@@ -244,12 +244,12 @@ retry. Retry **at most once**; if the second attempt also fails, fall through to
 Mode C for local diagnosis instead of retrying again.
 
 **No-MCP fallback (headless or unattended sessions).** When the tool is not listed and a restart is
-not possible, read the same brief over REST (`GET /api/v1/analytics/runs/{run_id}/decision-payload`) and present its fields verbatim, exactly as for the tool:
+not possible, read the same brief over REST (`GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/decision-payload`) and present its fields verbatim, exactly as for the tool:
 
 ```bash
 printf 'header = "X-API-Key: %s"\n' "$TRAIGENT_API_KEY" | curl -fsS --config - \
   -H "X-Project-Id: <project_id>" \
-  "${TRAIGENT_BACKEND_URL:-https://portal.traigent.ai}/api/v1/analytics/runs/<run_id>/decision-payload?intent=iterate"
+  "${TRAIGENT_BACKEND_URL:-https://portal.traigent.ai}/api/v1beta/projects/<project_id>/analytics/runs/<run_id>/decision-payload?intent=iterate"
 ```
 
 `printf` is a shell builtin, so the key is not in any process listing; curl reads the header from
@@ -455,7 +455,7 @@ parameters" is a hypothesis to test, not a finding.
 ### Example-Side Evidence
 
 <!-- PROTECTED -->
-Use example-side evidence when the aggregate score hides where the candidate wins or fails. `ExampleInsightsClient` requires a Traigent account/backend and returns scoring metadata only: example ids, sample counts, algorithm version, and scored flags. It does not expose proprietary difficulty, informativeness, ambiguity, or latent feature-vector values. The ranked and flagged "examples to review" surface (`analytics_get_example_insights` / `GET /api/v1/analytics/runs/{run_id}/example-insights`) is likewise non-signal: it ranks by review urgency and provides enum flags and a suggested action — never raw scores or hidden feature values.
+Use example-side evidence when the aggregate score hides where the candidate wins or fails. `ExampleInsightsClient` requires a Traigent account/backend and returns scoring metadata only: example ids, sample counts, algorithm version, and scored flags. It does not expose proprietary difficulty, informativeness, ambiguity, or latent feature-vector values. The ranked and flagged "examples to review" surface (`analytics_get_example_insights` / `GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/example-insights`) is likewise non-signal: it ranks by review urgency and provides enum flags and a suggested action — never raw scores or hidden feature values.
 <!-- /PROTECTED -->
 
 > **Import note (verified against SDK 0.18.x):** `ExampleInsightsClient` ships in the core SDK at `traigent.analytics` — no separate install required. The module's own `DeprecationWarning` points at the separate `traigent-analytics` plugin, but that plugin does not export `ExampleInsightsClient` (`from traigent_analytics import ExampleInsightsClient` raises `ImportError`); use the core import below and ignore the warning for this class. **Caveat if you HAVE installed the plugin:** the core shim then defers to the plugin and stops exposing this class, so the import below itself raises `ImportError` — uninstall the plugin or use the deep import `from traigent.analytics.example_insights import ExampleInsightsClient` (works with or without the plugin, verified).
@@ -477,15 +477,15 @@ async def fetch_example_metadata(run_id: str):
         return {"status": status, "scores": scores, "quality": quality}
 ```
 
-When aggregate scores hide where the candidate wins or fails, pull the ranked "examples to review" rows: use the `analytics_get_example_insights` MCP tool (or the `GET /api/v1/analytics/runs/{run_id}/example-insights` endpoint). Work through rows in `review_priority` order (critical first) and use each row's `suspicious_flags` and `recommended_action` to choose the next iteration — these are coarse enum signals, not hidden numeric scores. See `traigent-dataset-curate` for the flag-to-action guide.
+When aggregate scores hide where the candidate wins or fails, pull the ranked "examples to review" rows: use the `analytics_get_example_insights` MCP tool (or the `GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/example-insights` endpoint). Work through rows in `review_priority` order (critical first) and use each row's `suspicious_flags` and `recommended_action` to choose the next iteration — these are coarse enum signals, not hidden numeric scores. See `traigent-dataset-curate` for the flag-to-action guide.
 
 Backend-only report surfaces, each requiring a Traigent account/backend:
 
-- `GET /api/v1/experiment-runs/runs/{run_id}/report-payload`: winner, trade-off, and stability insights.
+- `GET /api/v1beta/projects/{project_id}/experiment-runs/runs/{run_id}/report-payload`: winner, trade-off, and stability insights.
 - `/api/v1/optimization-comparisons`: cross-run comparison across candidate runs.
 <!-- contract: path /api/v1/optimization-comparisons in traigent.cloud.analytics_client -->
 - Example-scoring compute, scores, and dataset-quality endpoints: scoring status and scoring metadata.
-- `GET /api/v1/analytics/runs/{run_id}/example-insights`: ranked and flagged examples to review (IP-safe: review_priority, suspicious_flags, recommended_action).
+- `GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/example-insights`: ranked and flagged examples to review (IP-safe: review_priority, suspicious_flags, recommended_action).
 
 ### Next-Step Decision Table
 

@@ -15,7 +15,7 @@ class Transport:
 
     def request(self, method, path):
         self.paths.append(path)
-        if path.startswith("/api/v1/experiments?"):
+        if "/experiments?" in path:
             status, data = self.status, {"experiments": self.experiments}
         else:
             key = path.split("/")[-2]
@@ -28,7 +28,7 @@ class Transport:
 
 def inspect(transport):
     lines = []
-    record = tier2.run_list_runs(transport, lines)
+    record = tier2.run_list_runs(transport, "proj-test", lines)
     text = "\n".join(lines)
     assert "No completed run exists on this account" not in text
     assert record["discovery"]["scope"] == "returned_pages"
@@ -90,7 +90,7 @@ class ShapeTransport(Transport):
 
     def request(self, method, path):
         self.paths.append(path)
-        data = self.experiments_data if path.startswith("/api/v1/experiments?") else self.runs_data
+        data = self.experiments_data if "/experiments?" in path else self.runs_data
         return {"success": True, "data": data}, {
             "method": method, "path": path, "status": 200,
             "response_bytes": 0, "elapsed_ms": 0,

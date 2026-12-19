@@ -1,6 +1,6 @@
 {
   "schema": "skill-provenance/v1",
-  "doc_hash": "2ccfdb3545fdf8a3",
+  "doc_hash": "61bca69fe6a396da",
   "reference_hashes": {
     "references/cold-start.md": "1ef8f133212b9415",
     "references/dataset-recipes.md": "9d8241482ef42e2c",
@@ -373,6 +373,17 @@
       "doc_before_hash": "28fc0c8d57295092",
       "doc_after_hash": "2ccfdb3545fdf8a3",
       "note": "State that the generate routes need the deployment's hosted content generation capability (off by default on SaaS) and store generation inputs on Traigent's servers.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "project-addressed-routes-2026-12-19",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-19T00:00:00Z",
+      "doc_before_hash": "2ccfdb3545fdf8a3",
+      "doc_after_hash": "61bca69fe6a396da",
+      "note": "Teach the project-addressed dataset example and run insight requests.",
       "source_type": "agent"
     }
   ]

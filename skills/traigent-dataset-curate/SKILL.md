@@ -450,10 +450,10 @@ Relevant backend endpoints:
 |---|---|
 | `POST /api/v1/datasets/generate` | Create a new generated dataset from instructions or seeds. |
 | `POST /api/v1/datasets/{id}/generate-examples` | Add generated examples to an existing dataset. |
-| `GET /api/v1/datasets/{id}/examples` | Read examples for review or export. |
-| `POST /api/v1/datasets/{id}/examples` | Add reviewed examples. |
+| `GET /api/v1/projects/{project_id}/datasets/{id}/examples` | Read examples for review or export. |
+| `POST /api/v1/projects/{project_id}/datasets/{id}/examples` | Add reviewed examples. |
 
-The two `generate` routes require the deployment's hosted content generation capability. It is off by default on the SaaS deployment and is enabled per deployment (for example self-hosted), so these routes are refused when it is off. Generation stores the generation inputs (instructions, seeds and the examples produced) on Traigent's servers and uses Traigent-held model accounts. The `examples` routes do not use this capability.
+The two `generate` routes require the deployment's hosted content generation capability. It is off by default on the SaaS deployment and is enabled per deployment (for example self-hosted), so these routes are refused when it is off. Generation stores the generation inputs (instructions, seeds and the examples produced) on Traigent's servers and uses Traigent-held model accounts. The `examples` routes do not use this capability, and they are addressed under an explicit project (`{project_id}`).
 
 Prefer client-side synthesis when data-handling review is incomplete, no account is configured, or the user has not approved paid work.
 
@@ -462,7 +462,7 @@ Prefer client-side synthesis when data-handling review is incomplete, no account
 `ExampleInsightsClient` can ask the backend to compute and return example-scoring metadata for a completed run. This requires a Traigent account/backend.
 
 <!-- PROTECTED -->
-Important honesty point: the backend redacts proprietary scoring signals. The client receives non-signal metadata such as example ids, sample counts, algorithm version, scored flags, and quality-job status. Do not teach or infer hidden difficulty, informativeness, or ambiguity values from the client response. The ranked and flagged "examples to review" surface (`analytics_get_example_insights` / `GET /api/v1/analytics/runs/{run_id}/example-insights`) is likewise non-signal: it conveys review urgency, enum flags, and a suggested action — never raw scores, formulas, or composite values.
+Important honesty point: the backend redacts proprietary scoring signals. The client receives non-signal metadata such as example ids, sample counts, algorithm version, scored flags, and quality-job status. Do not teach or infer hidden difficulty, informativeness, or ambiguity values from the client response. The ranked and flagged "examples to review" surface (`analytics_get_example_insights` / `GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/example-insights`) is likewise non-signal: it conveys review urgency, enum flags, and a suggested action — never raw scores, formulas, or composite values.
 <!-- /PROTECTED -->
 
 The `analytics_get_example_insights` MCP tool needs the analytics MCP server installed and registered with your coding assistant first; see the analyze-results skill, "Prerequisites (one time)". The REST route works without it.
@@ -504,11 +504,11 @@ Example-scoring endpoints:
 | `POST /api/v1/analytics/example-scoring/{run_id}/compute` | Start scoring for a completed run. |
 | `GET /api/v1/analytics/example-scoring/{run_id}/scores` | Read per-example scoring metadata. |
 | `GET /api/v1/analytics/example-scoring/{run_id}/dataset-quality` | Read dataset-level quality metadata. |
-| `GET /api/v1/analytics/runs/{run_id}/example-insights` | Read ranked and flagged examples to review (IP-safe: review_priority, suspicious_flags, recommended_action). |
+| `GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/example-insights` | Read ranked and flagged examples to review (IP-safe: review_priority, suspicious_flags, recommended_action). |
 
 ### Examples to review (ranked & flagged)
 
-When a run completes, the `analytics_get_example_insights` MCP tool (or `GET /api/v1/analytics/runs/{run_id}/example-insights`) returns up to 100 examples ranked by review urgency — no raw scores or formulas are exposed. The summary includes `dataset_quality` (low | medium | high) and flag-type counts. Each example row carries:
+When a run completes, the `analytics_get_example_insights` MCP tool (or `GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/example-insights`) returns up to 100 examples ranked by review urgency — no raw scores or formulas are exposed. The summary includes `dataset_quality` (low | medium | high) and flag-type counts. Each example row carries:
 
 | Field | Values |
 |---|---|
@@ -523,7 +523,7 @@ When a run completes, the `analytics_get_example_insights` MCP tool (or `GET /ap
 
 1. Run a mock/offline smoke check.
 2. Run a small tuning pass with a fixed tuning slice and explicit cost limit.
-3. Pull examples to review from `GET /api/v1/analytics/runs/{run_id}/example-insights` (MCP: `analytics_get_example_insights`); work them in `review_priority` order and act on each `suspicious_flag` using the table below.
+3. Pull examples to review from `GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/example-insights` (MCP: `analytics_get_example_insights`); work them in `review_priority` order and act on each `suspicious_flag` using the table below.
 4. Synthesize harder or more diverse examples around those weak examples.
 5. Human-review synthetic labels and metadata before adding them to the tuning slice.
 6. Re-run on the enlarged tuning slice.
@@ -547,7 +547,7 @@ Flag-to-curation-action guide for step 3:
 - Synthetic examples are useful coverage candidates until reviewed; do not treat them as independent holdout evidence.
 - Backend example-scoring client output is non-signal metadata. Do not describe redacted proprietary signals as available.
 - Backend example-scoring (via `ExampleInsightsClient`) reports properties of examples. The evaluator-quality audit (via the server-side evaluator-audit action) reports properties of evaluators. These are separate surfaces — scoring a dataset does not validate the evaluator, and auditing the evaluator does not score the dataset.
-- Ranked and flagged "examples to review" rows (from `analytics_get_example_insights` / `GET /api/v1/analytics/runs/{run_id}/example-insights`) are non-signal: they convey review urgency (`review_priority`), enum flags (`suspicious_flags`), and a suggested action (`recommended_action`) — not quality scores, formulas, or composite values.
+- Ranked and flagged "examples to review" rows (from `analytics_get_example_insights` / `GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/example-insights`) are non-signal: they convey review urgency (`review_priority`), enum flags (`suspicious_flags`), and a suggested action (`recommended_action`) — not quality scores, formulas, or composite values.
 - A holdout result supports a claim only for the task distribution represented by that holdout slice.
 
 ## See Also

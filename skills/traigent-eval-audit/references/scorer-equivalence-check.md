@@ -5,7 +5,7 @@ It asks one question: **for examples the scorer marked wrong, are the failing an
 equivalent to the reference?** If many are, the scorer may be too strict on those examples.
 
 The check runs on the customer's side with the customer's own model; nothing goes to Traigent. A customer-owned key does not make inference local: a hosted judge receives the question, reference and answers, so use a verified local endpoint when that content must stay on the machine. The
-service sends only a protocol name and a selection digest (the ids are fetched separately), and receives only a closed list of enums back. No
+service sends only a protocol name and a selection digest (the ids arrive separately), and receives only a closed list of enums back. No
 question, reference or answer text ever leaves the machine toward Traigent.
 
 > **Report ONLY the closed result below. NEVER include question, reference or answer text, judge
@@ -24,16 +24,14 @@ The instruction carries no example ids. It carries a `check` block:
 If `protocol` is not `p3b-v1`, or `selection_rule` is not `sel-v1`, stop and report that this
 plugin version does not know it; do not improvise a judge prompt or a selection.
 
-## Step 1: fetch the example ids
+## Step 1: get the example ids
 
-With the service's normal authenticated access (the same one used to read the session state), call:
-
-`GET /api/v1/director/sessions/{session_id}/instructions/{instruction_id}/check-examples`
-
-where `instruction_id` is the id of the instruction that issued the check. No query parameters.
-A 200 returns `protocol`, `run_id`, `selection_rule`, `count`, `digest` and `example_ids`
-(strings, in selection order; use them exactly as returned). A 404 means the session, tenant or
-instruction is unknown, it is not a check, or the feature is off: stop and report that.
+The service no longer serves a public read for the example ids behind a check, so this
+procedure has no request to make here. Proceed only when the selection document (`protocol`,
+`run_id`, `selection_rule`, `count`, `digest` and `example_ids`, as strings in selection order)
+is already in hand from the service's own channel; use the ids exactly as given. If it is not,
+stop and report that the scorer-equivalence check is unavailable in this release; do not guess,
+reconstruct or sample ids yourself.
 
 ## Step 2: verify the selection
 

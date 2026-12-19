@@ -116,7 +116,7 @@ def test_every_analytics_tool_a_skill_names_is_declared_or_has_a_fallback() -> N
     # The brief is the one tool the post-run decision depends on: it must also
     # have a no-MCP fallback in the skill that requires it.
     guidance = GUIDANCE.read_text(encoding="utf-8")
-    assert "/api/v1/analytics/runs/{run_id}/decision-payload" in guidance
+    assert "/api/v1beta/projects/{project_id}/analytics/runs/{run_id}/decision-payload" in guidance
     assert "X-API-Key" in guidance and "X-Project-Id" in guidance
     for key in ("run_id", "project_id", "intent"):
         assert f"`{key}`" in guidance.split("No-MCP fallback")[1], key

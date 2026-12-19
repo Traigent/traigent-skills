@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+import re
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -67,7 +68,43 @@ def main() -> int:
     parser.add_argument("--repo", type=Path, default=DEFAULT_BACKEND_REPO)
     parser.add_argument("--ref", default=DEFAULT_REF)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument(
+        "--operation-table",
+        type=Path,
+        help="project the committed snapshot (--out) through a backend operation "
+        "table (JSON list of op_id/method/path_template) instead of reading "
+        "route sources; needs --retire-ops and/or --add-ops",
+    )
+    parser.add_argument(
+        "--operation-table-ref",
+        default="",
+        help="backend ref the operation table was read from (recorded as-is)",
+    )
+    parser.add_argument(
+        "--retire-ops",
+        type=Path,
+        help="file of op ids (one per line) whose routes leave the public snapshot",
+    )
+    parser.add_argument(
+        "--add-ops",
+        type=Path,
+        help="file of op ids (one per line) whose routes join the public snapshot",
+    )
     args = parser.parse_args()
+
+    if args.operation_table is not None:
+        snapshot = project_snapshot(
+            base=json.loads(args.out.read_text(encoding="utf-8")),
+            table=json.loads(args.operation_table.read_text(encoding="utf-8")),
+            retire=_read_ids(args.retire_ops),
+            add=_read_ids(args.add_ops),
+            table_ref=args.operation_table_ref,
+        )
+        args.out.write_text(
+            json.dumps(snapshot, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
+        print(f"wrote {args.out.as_posix()} with {len(snapshot['routes'])} routes")
+        return 0
 
     snapshot = build_snapshot(repo=args.repo, ref=args.ref)
     out = args.out
@@ -106,7 +143,7 @@ def build_snapshot(*, repo: Path, ref: str) -> dict[str, Any]:
         registrations.extend(facts.registrations)
 
     mount_prefixes = _mount_prefixes(blueprints, registrations)
-    route_records: set[tuple[str, str, str, str]] = set()
+    route_records: set[tuple[str, str, str]] = set()
     for route in routes:
         blueprint = blueprints.get(route.blueprint_key)
         if blueprint is None:
@@ -117,7 +154,6 @@ def build_snapshot(*, repo: Path, ref: str) -> dict[str, Any]:
                     route.method,
                     _join_paths(mount_prefix, route.path),
                     blueprint.name,
-                    route.source_file,
                 )
             )
 
@@ -132,11 +168,82 @@ def build_snapshot(*, repo: Path, ref: str) -> dict[str, Any]:
                 "method": method,
                 "path_template": path_template,
                 "blueprint": blueprint,
-                "source_file": source_file,
             }
-            for method, path_template, blueprint, source_file in sorted(route_records)
+            for method, path_template, blueprint in sorted(route_records)
         ],
     }
+
+
+def _read_ids(path: Path | None) -> list[str]:
+    if path is None:
+        return []
+    return [
+        line.strip()
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.startswith("#")
+    ]
+
+
+def _shape(path_template: str) -> str:
+    """A route path with every parameter collapsed, for matching across styles."""
+    return re.sub(r"<[^>]*>|\{[^}]*\}", "{}", path_template)
+
+
+def _flask_style(path_template: str) -> str:
+    return re.sub(r"\{([^}]*)\}", r"<string:\1>", path_template)
+
+
+def project_snapshot(
+    *,
+    base: dict[str, Any],
+    table: list[dict[str, Any]],
+    retire: list[str],
+    add: list[str],
+    table_ref: str = "",
+) -> dict[str, Any]:
+    """Project a committed snapshot through an operation table.
+
+    Routes of the ``retire`` ops are dropped; routes of the ``add`` ops that the
+    snapshot does not hold yet are added (parameters written ``<string:name>`` like
+    the rest of the snapshot). Only method, path and a family label are written:
+    no backend source path ever enters the committed file.
+    """
+    by_id = {op["op_id"]: op for op in table}
+    unknown = sorted(op for op in [*retire, *add] if op not in by_id)
+    if unknown:
+        raise SystemExit(f"op ids not in the operation table: {', '.join(unknown)}")
+    gone = {
+        (by_id[op]["method"].upper(), _shape(by_id[op]["path_template"]))
+        for op in retire
+    }
+    routes = [
+        {k: v for k, v in route.items() if k != "source_file"}
+        for route in base.get("routes") or []
+        if (route["method"].upper(), _shape(route["path_template"])) not in gone
+    ]
+    have = {(r["method"].upper(), _shape(r["path_template"])) for r in routes}
+    for op_id in add:
+        op = by_id[op_id]
+        key = (op["method"].upper(), _shape(op["path_template"]))
+        if key in have:
+            continue
+        have.add(key)
+        routes.append(
+            {
+                "blueprint": op["family"],
+                "method": op["method"].upper(),
+                "path_template": _flask_style(op["path_template"]),
+            }
+        )
+    routes.sort(key=lambda r: (r["method"], r["path_template"], r["blueprint"]))
+    out = dict(base)
+    out["routes"] = routes
+    out["projection"] = {
+        "operation_table_ref": table_ref,
+        "retired_ops": len(retire),
+        "added_ops": len(add),
+    }
+    return out
 
 
 def _git(repo: Path, *args: str) -> str:

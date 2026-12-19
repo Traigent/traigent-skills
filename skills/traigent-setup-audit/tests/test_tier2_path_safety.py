@@ -22,7 +22,7 @@ import json
 from pathlib import Path
 
 from conftest import run_tier2
-from tier2_fake_backend import HOSTILE_EXPERIMENT_ID, RUN_ID, FakeBackend
+from tier2_fake_backend import FakeBackend, HOSTILE_EXPERIMENT_ID, PROJECT_ID, RUN_ID
 
 TRAVERSAL_RUN_ID = "../../../../api/v1/admin/secrets"
 
@@ -45,7 +45,7 @@ def test_a_traversal_run_id_is_refused_before_any_request(
         completed = run_tier2(
             "--from-audit", str(healthy_tier1),
             "--backend-url", backend.url,
-            "--run-id", TRAVERSAL_RUN_ID,
+            "--run-id", TRAVERSAL_RUN_ID, "--project-id", PROJECT_ID,
             "--approve", "evaluator-quality",
             "--receipt", str(receipt),
         )
@@ -60,7 +60,7 @@ def test_a_traversal_run_id_is_refused_in_offer_mode_too(
 ) -> None:
     """The card would otherwise print it back as the id to approve."""
     completed = run_tier2("--from-audit", str(healthy_tier1),
-                          "--run-id", TRAVERSAL_RUN_ID)
+                          "--run-id", TRAVERSAL_RUN_ID, "--project-id", PROJECT_ID)
     assert completed.returncode == 2
     assert "is not a run id" in completed.stderr
 
@@ -73,7 +73,7 @@ def test_a_real_run_id_still_passes_the_check(
         completed = run_tier2(
             "--from-audit", str(healthy_tier1),
             "--backend-url", backend.url,
-            "--run-id", RUN_ID,
+            "--run-id", RUN_ID, "--project-id", PROJECT_ID,
             "--approve", "evaluator-quality",
         )
         assert completed.returncode == 0, completed.stderr
@@ -89,20 +89,20 @@ def test_a_hostile_experiment_id_cannot_leave_its_endpoint(
         completed = run_tier2(
             "--from-audit", str(healthy_tier1),
             "--backend-url", backend.url,
-            "--list-runs",
+            "--list-runs", "--project-id", PROJECT_ID,
             "--approve", "list-runs",
             "--receipt", str(receipt),
         )
         assert completed.returncode == 0, completed.stderr
         paths = [row["path"] for row in backend.log]
-        assert paths[0] == "/api/v1/experiments?limit=10"
+        assert paths[0] == f"/api/v1beta/projects/{PROJECT_ID}/experiments?limit=10"
         # One segment, still inside the endpoint the card named: every `/` in the
         # hostile id is encoded, so it cannot introduce a path boundary.
         assert paths[1] == (
-            "/api/v1/experiment-runs/"
+            f"/api/v1/projects/{PROJECT_ID}/experiment-runs/"
             "..%2F..%2F..%2F..%2Fapi%2Fv1%2Fadmin%2Fsecrets/runs"
         )
-        assert paths[1].count("/") == 5
+        assert paths[1].count("/") == 7
         assert "/admin/secrets" not in paths[1]
         # The receipt is the record of what was sent, so it must equal the log.
         assert receipt_rows(receipt) == log_rows(backend)
@@ -116,12 +116,12 @@ def test_a_bare_dot_segment_from_the_server_cannot_climb(
         completed = run_tier2(
             "--from-audit", str(healthy_tier1),
             "--backend-url", backend.url,
-            "--list-runs",
+            "--list-runs", "--project-id", PROJECT_ID,
             "--approve", "list-runs",
         )
         assert completed.returncode == 0, completed.stderr
         paths = [row["path"] for row in backend.log]
-        assert paths[1] == "/api/v1/experiment-runs/%2E%2E/runs"
+        assert paths[1] == f"/api/v1/projects/{PROJECT_ID}/experiment-runs/%2E%2E/runs"
 
 
 def test_the_receipt_records_the_path_that_was_sent(
@@ -133,7 +133,7 @@ def test_the_receipt_records_the_path_that_was_sent(
         completed = run_tier2(
             "--from-audit", str(healthy_tier1),
             "--backend-url", backend.url,
-            "--run-id", RUN_ID,
+            "--run-id", RUN_ID, "--project-id", PROJECT_ID,
             "--approve", "evaluator-quality",
             "--approve", "decision-brief",
             "--receipt", str(receipt),
@@ -153,7 +153,7 @@ def test_one_list_runs_approval_is_a_bounded_number_of_requests(
         completed = run_tier2(
             "--from-audit", str(healthy_tier1),
             "--backend-url", backend.url,
-            "--list-runs",
+            "--list-runs", "--project-id", PROJECT_ID,
             "--approve", "list-runs",
             "--receipt", str(receipt),
         )
@@ -172,7 +172,7 @@ def test_the_page_cap_does_not_fire_on_a_normal_reply(
         completed = run_tier2(
             "--from-audit", str(healthy_tier1),
             "--backend-url", backend.url,
-            "--list-runs",
+            "--list-runs", "--project-id", PROJECT_ID,
             "--approve", "list-runs",
         )
         assert completed.returncode == 0, completed.stderr
@@ -188,7 +188,7 @@ def test_an_abbreviated_approve_flag_is_a_usage_error_not_a_silent_run(
         completed = run_tier2(
             "--from-audit", str(healthy_tier1),
             "--backend-url", backend.url,
-            "--run-id", RUN_ID,
+            "--run-id", RUN_ID, "--project-id", PROJECT_ID,
             "--appr", "evaluator-quality",
         )
         assert completed.returncode == 2
@@ -205,7 +205,7 @@ def test_the_unabbreviated_flag_still_works(
         completed = run_tier2(
             "--from-audit", str(healthy_tier1),
             "--backend-url", backend.url,
-            "--run-id", RUN_ID,
+            "--run-id", RUN_ID, "--project-id", PROJECT_ID,
             "--approve", "evaluator-quality",
         )
         assert completed.returncode == 0, completed.stderr
