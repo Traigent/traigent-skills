@@ -292,6 +292,7 @@ note asking you to pass one. Pass `--receipt` for any run you will cite as evide
 python3 <skill-dir>/scripts/tier2_checks.py \
   --from-audit /tmp/traigent-setup-audit.json \
   --run-id <completed-run-id> \
+  --project-id <portal-project-id> \
   --approve evaluator-quality \
   --approve decision-brief \
   --receipt /tmp/tier2-receipt.json \
@@ -300,7 +301,7 @@ python3 <skill-dir>/scripts/tier2_checks.py \
 
 Exit code is `0` whenever the approved checks ran, whatever they returned, and
 `2` on a usage error — an unknown check id, a run-dependent check with no
-`--run-id`, `plan` with no `--cost-limit`, a `--cost-limit` or `--timeout` that
+`--run-id`, a project-addressed check with no `--project-id`, `plan` with no `--cost-limit`, a `--cost-limit` or `--timeout` that
 is not a finite number above zero, a `--max-trials` below 1, a missing key, a
 backend check with no `traigent` distribution installed, `model-ids` or `plan`
 with no `traigent` executable on PATH, or a plaintext backend URL. Nothing is
@@ -344,11 +345,11 @@ nothing runs until `--approve` names it.
 |---|---|---|---|---|
 | `model-ids` | are my declared model ids real? | `traigent models --provider <provider> --check <model-id> --json`, once per declared id (provider inferred from the id prefix; an id that matches none is skipped with a line, never guessed) | a provider key, and the `traigent` CLI on PATH | $0; egress goes to the provider, not to Traigent |
 | `plan` | what should my first run be? | `traigent plan --backend-url <url> --task-description <text> --dataset-size <n> --has-holdout/--no-holdout --objective <objective> --max-trials <n> --cost-limit <usd> --json` | a key, the `traigent` CLI on PATH, and a finite `--cost-limit` above zero | $0 read |
-| `evaluator-quality` | is my scorer reliable on real model output? | `GET /api/v1/analytics/runs/{run_id}/evaluator-quality` | `--run-id` | $0 read |
-| `example-insights` | which rows are mislabelled, redundant or too hard? | `GET /api/v1/analytics/runs/{run_id}/example-insights` | `--run-id` | $0 read |
+| `evaluator-quality` | is my scorer reliable on real model output? | `GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/evaluator-quality` | `--run-id`, `--project-id` | $0 read |
+| `example-insights` | which rows are mislabelled, redundant or too hard? | `GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/example-insights` | `--run-id`, `--project-id` | $0 read |
 | `example-scoring` | has per-example scoring already been computed? | `GET /api/v1/analytics/example-scoring/{run_id}/summary`, and `GET /api/v1/analytics/example-scoring/{run_id}/dataset-quality` **only if** the summary says `computed: true` | `--run-id` | $0 read; no compute is requested |
-| `decision-brief` | what should I do next, given my own numbers? | `GET /api/v1/analytics/runs/{run_id}/decision-payload` | `--run-id` | $0 read |
-| `list-runs` | which completed portal runs do I already have? | `GET /api/v1/experiments`, then `GET /api/v1/experiment-runs/{experiment_id}/runs` per experiment | `--list-runs` | $0 read |
+| `decision-brief` | what should I do next, given my own numbers? | `GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/decision-payload` | `--run-id`, `--project-id` | $0 read |
+| `list-runs` | which completed portal runs do I already have? | `GET /api/v1beta/projects/{project_id}/experiments`, then `GET /api/v1/projects/{project_id}/experiment-runs/{experiment_id}/runs` per experiment | `--list-runs`, `--project-id` | $0 read |
 | `bounded-run` | does tuning move the score, and which knob? | **nothing here.** The card hands over to `traigent-optimize-run` (mock dry-run first) and you return with `--run-id` | knobs the body reads, a dataset, a scorer | real provider spend |
 | `stop-here` | is the honest next move to stop? | nothing at all | nothing | $0 |
 
@@ -365,7 +366,7 @@ enforceable charging boundary for it; a successful read establishes neither.
 
 ### Most of these need a completed run first — and that is not enough
 
-Four checks read a run the service already holds. Without `--run-id` their cards
+Four checks read a run the service already holds, and three of them (all but `example-scoring`) address it under one project, so they also need `--project-id` (the portal project that owns the run; it is never guessed or taken from a default). Without `--run-id` their cards
 are printed with the dependency stated plainly rather than hidden: pass
 `--list-runs` and approve `list-runs` to find an existing run id, or hand over to
 `traigent-optimize-run` to produce one. A completed run is **necessary and not
@@ -396,7 +397,7 @@ silently analysing someone else's experiment.
 
 A **local session id is not a portal run id.** The `tv0_…` id and the
 `optimization_id` in a local session file return 404 on every analytics endpoint;
-only the `run_id` from `GET /api/v1/experiment-runs/{experiment_id}/runs` works.
+only the `run_id` from `GET /api/v1/projects/{project_id}/experiment-runs/{experiment_id}/runs` works.
 The listing asks for at most 10 experiments and prints how many came back, so a
 full page is reported as possibly incomplete rather than as the whole account.
 
@@ -480,7 +481,8 @@ request, not the string the script assembled. Those can differ — an HTTP clien
 resolves `..` segments and drops a fragment after the caller hands it a URL — and
 a receipt that disagrees with the server's log is worse than no receipt. Two
 further rules follow from the same place: a `--run-id` that is not run-id shaped
-(8-64 characters of letters, digits, `-` or `_`) is refused before any request,
+(8-64 characters of letters, digits, `-` or `_`) or a `--project-id` that is not
+project-id shaped (1-64 of the same characters) is refused before any request,
 and every id that becomes a path segment is escaped first — including the
 experiment ids that come out of the **service's own reply**. One `list-runs`
 approval is also capped at the page it asked for, so a reply carrying more

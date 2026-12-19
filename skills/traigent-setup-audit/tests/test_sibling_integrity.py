@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 import audit_project as audit
 from conftest import FIXTURES, run_tier2
-from tier2_fake_backend import RUN_ID
+from tier2_fake_backend import PROJECT_ID, RUN_ID
 
 
 @pytest.mark.parametrize("status", [None, "unknown", False, [], {}])
@@ -24,7 +24,7 @@ def test_unknown_stored_knob_status_refuses_all_clear(
     path.write_text(json.dumps(report))
     argv = ["--from-audit", str(path)]
     if run_id:
-        argv += ["--run-id", run_id]
+        argv += ["--run-id", run_id, "--project-id", PROJECT_ID]
     done = run_tier2(*argv)
     assert done.returncode == 0, done.stderr
     assert "APPROVAL CARD — stop-here   (recommended)" in done.stdout

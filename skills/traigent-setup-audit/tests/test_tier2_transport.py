@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from conftest import run_tier2
-from tier2_fake_backend import EXPERIMENT_ID, RUN_ID, FakeBackend
+from tier2_fake_backend import EXPERIMENT_ID, FakeBackend, PROJECT_ID, RUN_ID
 from urllib.parse import urlsplit
 
 
@@ -22,7 +22,7 @@ def test_every_request_carries_the_api_key_header_and_the_sdk_user_agent(
         completed = run_tier2(
             "--from-audit", str(healthy_tier1),
             "--backend-url", backend.url,
-            "--run-id", RUN_ID,
+            "--run-id", RUN_ID, "--project-id", PROJECT_ID,
             "--approve", "evaluator-quality",
             "--approve", "example-insights",
             "--approve", "example-scoring",
@@ -42,7 +42,7 @@ def test_a_plain_http_backend_is_refused_unless_it_is_loopback(
     completed = run_tier2(
         "--from-audit", str(healthy_tier1),
         "--backend-url", "http://example.invalid",
-        "--run-id", RUN_ID,
+        "--run-id", RUN_ID, "--project-id", PROJECT_ID,
         "--approve", "evaluator-quality",
     )
     assert completed.returncode == 2
@@ -57,7 +57,7 @@ def test_the_refusal_is_not_a_refusal_of_every_http_url(
         completed = run_tier2(
             "--from-audit", str(healthy_tier1),
             "--backend-url", backend.url,
-            "--run-id", RUN_ID,
+            "--run-id", RUN_ID, "--project-id", PROJECT_ID,
             "--approve", "evaluator-quality",
         )
         assert completed.returncode == 0, completed.stderr
@@ -98,8 +98,8 @@ def test_every_request_url_the_script_builds_is_pinned(
         completed = run_tier2(
             "--from-audit", str(healthy_tier1),
             "--backend-url", backend.url,
-            "--run-id", RUN_ID,
-            "--list-runs",
+            "--run-id", RUN_ID, "--project-id", PROJECT_ID,
+            "--list-runs", "--project-id", PROJECT_ID,
             "--approve", "evaluator-quality",
             "--approve", "example-insights",
             "--approve", "example-scoring",
@@ -108,13 +108,13 @@ def test_every_request_url_the_script_builds_is_pinned(
         )
         assert completed.returncode == 0, completed.stderr
         assert [row["path"] for row in backend.log] == [
-            f"/api/v1/analytics/runs/{RUN_ID}/evaluator-quality",
-            f"/api/v1/analytics/runs/{RUN_ID}/example-insights",
+            f"/api/v1beta/projects/{PROJECT_ID}/analytics/runs/{RUN_ID}/evaluator-quality",
+            f"/api/v1beta/projects/{PROJECT_ID}/analytics/runs/{RUN_ID}/example-insights",
             f"/api/v1/analytics/example-scoring/{RUN_ID}/summary",
             f"/api/v1/analytics/example-scoring/{RUN_ID}/dataset-quality",
-            f"/api/v1/analytics/runs/{RUN_ID}/decision-payload",
-            "/api/v1/experiments?limit=10",
-            f"/api/v1/experiment-runs/{EXPERIMENT_ID}/runs",
+            f"/api/v1beta/projects/{PROJECT_ID}/analytics/runs/{RUN_ID}/decision-payload",
+            f"/api/v1beta/projects/{PROJECT_ID}/experiments?limit=10",
+            f"/api/v1/projects/{PROJECT_ID}/experiment-runs/{EXPERIMENT_ID}/runs",
         ]
         # Never a doubled prefix, whatever the base URL was.
         assert not any("/api/v1/api/v1" in row["path"] for row in backend.log)

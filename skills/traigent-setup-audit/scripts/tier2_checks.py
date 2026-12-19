@@ -102,6 +102,7 @@ EXPERIMENTS_PAGE_LIMIT = 10
 # refused outright: a run id that is not this shape is a mistake or an attack,
 # and neither should reach the wire. UUIDs satisfy it.
 RUN_ID_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
+PROJECT_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 # Model-id prefix -> the provider `traigent models --provider` expects. An id
 # that matches nothing here is skipped with a printed line rather than guessed:
@@ -166,7 +167,7 @@ KEY_NOT_SENT = "no Traigent API key is sent: nothing here contacts the service"
 
 
 READ_COST = '$0 read.'
-RUN_ID_REQUIREMENT = 'a completed portal run id (--run-id)'
+RUN_ID_REQUIREMENT = 'a completed portal run id (--run-id) and the project that owns it (--project-id)'
 ONE_REQUEST_STOP_RULE = 'one request; any non-200 stops the check and is reported as a status.'
 
 CATALOGUE: tuple[Check, ...] = (
@@ -243,16 +244,16 @@ CATALOGUE: tuple[Check, ...] = (
             "assessed. A completed run is necessary for this read and is not "
             "sufficient for an answer"
         ),
-        runs="`GET /api/v1/analytics/runs/{run_id}/evaluator-quality`",
+        runs="`GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/evaluator-quality`",
         egress=(
-            "the portal run id. Nothing from your code, dataset or scorer leaves "
+            "the project id and the portal run id. Nothing from your code, dataset or scorer leaves "
             "this machine — the run is already on the service"
         ),
         key_line=KEY_IN_HEADER,
         cost=READ_COST,
         needs=RUN_ID_REQUIREMENT,
         stop_rule=ONE_REQUEST_STOP_RULE,
-        endpoints=("GET /api/v1/analytics/runs/{run_id}/evaluator-quality",),
+        endpoints=("GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/evaluator-quality",),
     ),
     Check(
         id="example-insights",
@@ -265,16 +266,16 @@ CATALOGUE: tuple[Check, ...] = (
             "on our own dogfood run it returned zero examples alongside "
             "`dataset_quality: low`, which is no row-level diagnosis at all"
         ),
-        runs="`GET /api/v1/analytics/runs/{run_id}/example-insights`",
+        runs="`GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/example-insights`",
         egress=(
-            "the portal run id. The service returns its own projection of the run "
+            "the project id and the portal run id. The service returns its own projection of the run "
             "it already holds; nothing is uploaded"
         ),
         key_line=KEY_IN_HEADER,
         cost=READ_COST,
         needs=RUN_ID_REQUIREMENT,
         stop_rule=ONE_REQUEST_STOP_RULE,
-        endpoints=("GET /api/v1/analytics/runs/{run_id}/example-insights",),
+        endpoints=("GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/example-insights",),
     ),
     Check(
         id="example-scoring",
@@ -322,15 +323,15 @@ CATALOGUE: tuple[Check, ...] = (
             "confidence because the sample was small — honest, and thin. The "
             "confidence is relayed at the level returned and never upgraded"
         ),
-        runs="`GET /api/v1/analytics/runs/{run_id}/decision-payload`",
+        runs="`GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/decision-payload`",
         egress=(
-            "the portal run id. The service decides; this script only relays"
+            "the project id and the portal run id. The service decides; this script only relays"
         ),
         key_line=KEY_IN_HEADER,
         cost=READ_COST,
         needs=RUN_ID_REQUIREMENT,
         stop_rule=ONE_REQUEST_STOP_RULE,
-        endpoints=("GET /api/v1/analytics/runs/{run_id}/decision-payload",),
+        endpoints=("GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/decision-payload",),
     ),
     Check(
         id="list-runs",
@@ -346,8 +347,8 @@ CATALOGUE: tuple[Check, ...] = (
             "most 10 experiments, so more may exist than are shown"
         ),
         runs=(
-            "`GET /api/v1/experiments` then "
-            "`GET /api/v1/experiment-runs/{experiment_id}/runs`"
+            "`GET /api/v1beta/projects/{project_id}/experiments` then "
+            "`GET /api/v1/projects/{project_id}/experiment-runs/{experiment_id}/runs`"
         ),
         egress=(
             "nothing of yours is uploaded, but the reply names your experiments "
@@ -355,11 +356,11 @@ CATALOGUE: tuple[Check, ...] = (
         ),
         key_line=KEY_IN_HEADER,
         cost=READ_COST,
-        needs="an API key",
+        needs="an API key and the project to list (--project-id)",
         stop_rule="one experiments page, then one runs request per experiment listed.",
         endpoints=(
-            "GET /api/v1/experiments",
-            "GET /api/v1/experiment-runs/{experiment_id}/runs",
+            "GET /api/v1beta/projects/{project_id}/experiments",
+            "GET /api/v1/projects/{project_id}/experiment-runs/{experiment_id}/runs",
         ),
     ),
     Check(
@@ -421,6 +422,9 @@ CLI_CHECKS = ("model-ids", "plan")
 
 RUN_DEPENDENT = ("evaluator-quality", "example-insights", "example-scoring",
                  "decision-brief")
+# These read under one project's address, so they also need --project-id.
+PROJECT_DEPENDENT = ("evaluator-quality", "example-insights", "decision-brief",
+                     "list-runs")
 NOT_EXECUTED_HERE = ("bounded-run", "stop-here")
 
 
@@ -785,7 +789,7 @@ def _decision_brief_motivation(tier1: Tier1) -> str:
 def _list_runs_motivation(tier1: Tier1) -> str:
     return (
         "Four of the checks above need a completed run id and none was given "
-        "(--run-id). This lists the completed runs your account already has."
+        "(--run-id). This lists the completed runs the named project already has."
     )
 
 
@@ -902,13 +906,18 @@ def applicable(check_id: str, tier1: Tier1, run_id: str | None,
 
 
 def blocked_reason(check_id: str, tier1: Tier1, run_id: str | None,
-                   cost_limit: float | None) -> str:
+                   cost_limit: float | None, project_id: str | None = None) -> str:
     """Why an offered card cannot be approved yet — empty when it can."""
     if check_id in RUN_DEPENDENT and not run_id:
         return (
             "needs a completed run; pass --run-id, or re-run this script with "
             "--list-runs and approve `list-runs` to find one, or hand over to "
             "`traigent-optimize-run` to produce one"
+        )
+    if check_id in PROJECT_DEPENDENT and not project_id:
+        return (
+            "needs the project that owns the data; pass --project-id (the "
+            "portal project id), which is never guessed or taken from a default"
         )
     if check_id == "plan" and cost_limit is None:
         return "needs --cost-limit; the cap is yours to set, not the service's"
@@ -1283,23 +1292,35 @@ def report_result(check_id: str, entry: dict, payload: object, api_key: str,
 # --------------------------------------------------------------------------
 
 
-def run_evaluator_quality(transport: Transport, run_id: str, out: list[str]) -> dict:
+def run_evaluator_quality(
+    transport: Transport, project_id: str, run_id: str, out: list[str]
+) -> dict:
     payload, entry = transport.request(
-        "GET", f"/api/v1/analytics/runs/{segment(run_id)}/evaluator-quality"
+        "GET",
+        f"/api/v1beta/projects/{segment(project_id)}/analytics/runs/"
+        f"{segment(run_id)}/evaluator-quality",
     )
     return report_result("evaluator-quality", entry, payload, transport.api_key, out)
 
 
-def run_example_insights(transport: Transport, run_id: str, out: list[str]) -> dict:
+def run_example_insights(
+    transport: Transport, project_id: str, run_id: str, out: list[str]
+) -> dict:
     payload, entry = transport.request(
-        "GET", f"/api/v1/analytics/runs/{segment(run_id)}/example-insights"
+        "GET",
+        f"/api/v1beta/projects/{segment(project_id)}/analytics/runs/"
+        f"{segment(run_id)}/example-insights",
     )
     return report_result("example-insights", entry, payload, transport.api_key, out)
 
 
-def run_decision_brief(transport: Transport, run_id: str, out: list[str]) -> dict:
+def run_decision_brief(
+    transport: Transport, project_id: str, run_id: str, out: list[str]
+) -> dict:
     payload, entry = transport.request(
-        "GET", f"/api/v1/analytics/runs/{segment(run_id)}/decision-payload"
+        "GET",
+        f"/api/v1beta/projects/{segment(project_id)}/analytics/runs/"
+        f"{segment(run_id)}/decision-payload",
     )
     return report_result("decision-brief", entry, payload, transport.api_key, out)
 
@@ -1357,7 +1378,8 @@ def _discovery_list(
 
 
 def _collect_run_rows(
-    transport: Transport, out: list[str], experiments: list, discovery: dict,
+    transport: Transport, project_id: str, out: list[str], experiments: list,
+    discovery: dict,
 ) -> list[dict]:
     rows: list[dict] = []
     for experiment in experiments:
@@ -1367,7 +1389,9 @@ def _collect_run_rows(
             discovery["unidentified_experiments"] += 1
             continue
         payload, entry = transport.request(
-            "GET", f"/api/v1/experiment-runs/{segment(experiment_id)}/runs"
+            "GET",
+            f"/api/v1/projects/{segment(project_id)}/experiment-runs/"
+            f"{segment(experiment_id)}/runs",
         )
         result = report_result(
             "list-runs", entry, payload, transport.api_key, out, allow_list=True
@@ -1408,7 +1432,7 @@ def _discovery_summary(discovery: dict, out: list[str]) -> None:
     )
 
 
-def run_list_runs(transport: Transport, out: list[str]) -> dict:
+def run_list_runs(transport: Transport, project_id: str, out: list[str]) -> dict:
     """List completed PORTAL runs with enough context to choose one by hand.
 
     Nothing is auto-selected. Silently taking the newest run means silently
@@ -1416,7 +1440,9 @@ def run_list_runs(transport: Transport, out: list[str]) -> dict:
     reader depends on.
     """
     payload, entry = transport.request(
-        "GET", f"/api/v1/experiments?limit={EXPERIMENTS_PAGE_LIMIT}"
+        "GET",
+        f"/api/v1beta/projects/{segment(project_id)}/experiments"
+        f"?limit={EXPERIMENTS_PAGE_LIMIT}",
     )
     record = report_result(
         "list-runs", entry, payload, transport.api_key, out, allow_list=True
@@ -1456,7 +1482,7 @@ def run_list_runs(transport: Transport, out: list[str]) -> dict:
         )
         experiments = experiments[:EXPERIMENTS_PAGE_LIMIT]
 
-    rows = _collect_run_rows(transport, out, experiments, discovery)
+    rows = _collect_run_rows(transport, project_id, out, experiments, discovery)
 
     completed = [row for row in rows
                  if str(row["run"].get("status") or "").lower()
@@ -1805,6 +1831,8 @@ def invocation_for(check_id: str, args: argparse.Namespace, script: str) -> str:
     parts = [f"python3 {script}", f"--from-audit {args.from_audit}"]
     if check_id in RUN_DEPENDENT and args.run_id:
         parts.append(f"--run-id {args.run_id}")
+    if check_id in PROJECT_DEPENDENT:
+        parts.append(f"--project-id {args.project_id or '<project-id>'}")
     if check_id == "plan":
         parts.append(f"--cost-limit {args.cost_limit if args.cost_limit is not None else '<usd>'}")
     if check_id == "list-runs":
@@ -1855,6 +1883,9 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--approve", action="append", default=[], metavar="CHECK_ID",
                         help="run this check; repeatable. Without it nothing runs.")
     parser.add_argument("--run-id", help="a completed run id the checks read")
+    parser.add_argument("--project-id",
+                        help="the portal project id that owns the run; the checks "
+                             "that read a run or list runs address it explicitly")
     parser.add_argument("--list-runs", action="store_true",
                         help="also offer the run-discovery helper")
     parser.add_argument("--task", help="task description sent to the planning service")
@@ -1912,6 +1943,15 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
 
+    if args.project_id is not None and not PROJECT_ID_RE.match(args.project_id):
+        print(
+            "tier2_checks.py: --project-id is not a project id "
+            "(expected 1-64 characters of letters, digits, `-` or `_`). "
+            "Nothing was requested.",
+            file=sys.stderr,
+        )
+        return 2
+
     unknown = [name for name in args.approve if name not in CATALOGUE_BY_ID]
     if unknown:
         print(
@@ -1934,7 +1974,8 @@ def main(argv: list[str] | None = None) -> int:
                 skipped.append((check.id, reason))
                 continue
             cards.append((check, blocked_reason(check.id, tier1, args.run_id,
-                                                args.cost_limit), False))
+                                                args.cost_limit,
+                                                args.project_id), False))
         # The recommendation is chosen over every OFFERED card, not only the
         # unblocked ones: a card blocked for want of a run id or a cap is still
         # the right next thing to do, and its BLOCKED line says what to supply.
@@ -1962,7 +2003,8 @@ def _blocked_refusal(
 ) -> str | None:
     """The first approved check that cannot run yet, as a refusal, or None."""
     for check_id in approved:
-        blocked = blocked_reason(check_id, tier1, args.run_id, args.cost_limit)
+        blocked = blocked_reason(check_id, tier1, args.run_id, args.cost_limit,
+                                 args.project_id)
         if blocked:
             return f"`{check_id}` {blocked}"
     return None
@@ -2019,15 +2061,15 @@ def _run_check(check_id: str, args: argparse.Namespace, tier1: Tier1, backend_ur
     """Run one approved check and return its record (None for a check that
     run mode never executes)."""
     if check_id == "evaluator-quality":
-        return run_evaluator_quality(transport, args.run_id, out)
+        return run_evaluator_quality(transport, args.project_id, args.run_id, out)
     if check_id == "example-insights":
-        return run_example_insights(transport, args.run_id, out)
+        return run_example_insights(transport, args.project_id, args.run_id, out)
     if check_id == "decision-brief":
-        return run_decision_brief(transport, args.run_id, out)
+        return run_decision_brief(transport, args.project_id, args.run_id, out)
     if check_id == "example-scoring":
         return run_example_scoring(transport, args.run_id, out)
     if check_id == "list-runs":
-        return run_list_runs(transport, out)
+        return run_list_runs(transport, args.project_id, out)
     if check_id == "model-ids":
         return run_model_ids(tier1, executable, subprocesses, api_key, out)
     if check_id == "plan":
@@ -2109,6 +2151,7 @@ def execute(
         "backend_url": backend_url,
         "approved": approved,
         "run_id": args.run_id,
+        "project_id": args.project_id,
         "from_audit": str(tier1.path),
         "requests": transport.requests,
         "subprocesses": subprocesses,

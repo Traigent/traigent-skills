@@ -22,7 +22,7 @@ from conftest import (
     recorded_argv,
     run_tier2,
 )
-from tier2_fake_backend import LOCAL_SESSION_ID, RUN_ID, FakeBackend
+from tier2_fake_backend import FakeBackend, LOCAL_SESSION_ID, PROJECT_ID, RUN_ID
 
 
 def receipt_rows(path: Path) -> list[tuple[str, str, int | None]]:
@@ -42,9 +42,9 @@ def test_offer_mode_makes_no_request_and_spawns_no_process(
         completed = run_tier2(
             "--from-audit", str(healthy_tier1),
             "--backend-url", backend.url,
-            "--run-id", RUN_ID,
+            "--run-id", RUN_ID, "--project-id", PROJECT_ID,
             "--cost-limit", "5",
-            "--list-runs",
+            "--list-runs", "--project-id", PROJECT_ID,
         )
         assert completed.returncode == 0, completed.stderr
         assert backend.log == [], backend.log
@@ -64,12 +64,12 @@ def test_the_empty_log_is_not_vacuous(
         completed = run_tier2(
             "--from-audit", str(healthy_tier1),
             "--backend-url", backend.url,
-            "--run-id", RUN_ID,
+            "--run-id", RUN_ID, "--project-id", PROJECT_ID,
             "--approve", "evaluator-quality",
         )
         assert completed.returncode == 0, completed.stderr
         assert log_rows(backend) == [
-            ("GET", f"/api/v1/analytics/runs/{RUN_ID}/evaluator-quality", 200)
+            ("GET", f"/api/v1beta/projects/{PROJECT_ID}/analytics/runs/{RUN_ID}/evaluator-quality", 200)
         ]
 
 
@@ -81,7 +81,7 @@ def test_one_approval_touches_only_its_endpoint_and_the_receipt_matches(
         completed = run_tier2(
             "--from-audit", str(healthy_tier1),
             "--backend-url", backend.url,
-            "--run-id", RUN_ID,
+            "--run-id", RUN_ID, "--project-id", PROJECT_ID,
             "--approve", "evaluator-quality",
             "--receipt", str(receipt),
         )
@@ -97,15 +97,15 @@ def test_two_approvals_touch_exactly_their_two_endpoints(
         completed = run_tier2(
             "--from-audit", str(healthy_tier1),
             "--backend-url", backend.url,
-            "--run-id", RUN_ID,
+            "--run-id", RUN_ID, "--project-id", PROJECT_ID,
             "--approve", "evaluator-quality",
             "--approve", "decision-brief",
             "--receipt", str(receipt),
         )
         assert completed.returncode == 0, completed.stderr
         assert log_rows(backend) == [
-            ("GET", f"/api/v1/analytics/runs/{RUN_ID}/evaluator-quality", 200),
-            ("GET", f"/api/v1/analytics/runs/{RUN_ID}/decision-payload", 200),
+            ("GET", f"/api/v1beta/projects/{PROJECT_ID}/analytics/runs/{RUN_ID}/evaluator-quality", 200),
+            ("GET", f"/api/v1beta/projects/{PROJECT_ID}/analytics/runs/{RUN_ID}/decision-payload", 200),
         ]
         assert receipt_rows(receipt) == log_rows(backend)
 
@@ -117,7 +117,7 @@ def test_an_approval_id_outside_the_catalogue_exits_2_with_no_request(
         completed = run_tier2(
             "--from-audit", str(healthy_tier1),
             "--backend-url", backend.url,
-            "--run-id", RUN_ID,
+            "--run-id", RUN_ID, "--project-id", PROJECT_ID,
             "--approve", "evaluator-quality-please",
         )
         assert completed.returncode == 2
@@ -134,7 +134,7 @@ def test_example_scoring_reads_and_stops_when_nothing_is_computed(
         completed = run_tier2(
             "--from-audit", str(healthy_tier1),
             "--backend-url", backend.url,
-            "--run-id", RUN_ID,
+            "--run-id", RUN_ID, "--project-id", PROJECT_ID,
             "--approve", "example-scoring",
             "--receipt", str(receipt),
         )
@@ -159,7 +159,7 @@ def test_example_scoring_never_posts_to_compute(
         completed = run_tier2(
             "--from-audit", str(healthy_tier1),
             "--backend-url", backend.url,
-            "--run-id", RUN_ID,
+            "--run-id", RUN_ID, "--project-id", PROJECT_ID,
             "--approve", "example-scoring",
         )
         assert completed.returncode == 0, completed.stderr
@@ -175,7 +175,7 @@ def test_example_scoring_reads_dataset_quality_only_when_results_exist(
         completed = run_tier2(
             "--from-audit", str(healthy_tier1),
             "--backend-url", backend.url,
-            "--run-id", RUN_ID,
+            "--run-id", RUN_ID, "--project-id", PROJECT_ID,
             "--approve", "example-scoring",
         )
         assert completed.returncode == 0, completed.stderr
@@ -195,7 +195,7 @@ def test_a_local_session_id_is_reported_as_a_404_not_as_a_finding(
         completed = run_tier2(
             "--from-audit", str(healthy_tier1),
             "--backend-url", backend.url,
-            "--run-id", LOCAL_SESSION_ID,
+            "--run-id", LOCAL_SESSION_ID, "--project-id", PROJECT_ID,
             "--approve", "evaluator-quality",
             "--approve", "example-insights",
             "--approve", "example-scoring",
@@ -246,7 +246,7 @@ def test_the_recommendation_follows_tier_1s_ladder(
     weak_tier1: Path
 ) -> None:
     """An unrepeatable scorer is settled before a dataset is grown."""
-    completed = run_tier2("--from-audit", str(weak_tier1), "--run-id", RUN_ID)
+    completed = run_tier2("--from-audit", str(weak_tier1), "--run-id", RUN_ID, "--project-id", PROJECT_ID)
     assert completed.returncode == 0, completed.stderr
     assert "APPROVAL CARD — evaluator-quality   (recommended)" in completed.stdout
 
@@ -258,7 +258,7 @@ def _card(stdout: str, check_id: str) -> str:
 
 def test_an_unrepeatable_scorer_is_never_called_repeatable(weak_tier1: Path) -> None:
     """The card quotes Tier 1's result: the weak scorer failed the probe."""
-    completed = run_tier2("--from-audit", str(weak_tier1), "--run-id", RUN_ID)
+    completed = run_tier2("--from-audit", str(weak_tier1), "--run-id", RUN_ID, "--project-id", PROJECT_ID)
     assert completed.returncode == 0, completed.stderr
     card = _card(completed.stdout, "evaluator-quality")
     assert "found it repeatable" not in card
@@ -277,7 +277,7 @@ def test_a_stable_but_misranking_scorer_is_told_to_fix_what_it_measures(
         "def score(output, expected):\n    return 0.5\n", encoding="utf-8"
     )
     report = _tier1_report(project, tmp_path / "tier1")
-    completed = run_tier2("--from-audit", str(report), "--run-id", RUN_ID)
+    completed = run_tier2("--from-audit", str(report), "--run-id", RUN_ID, "--project-id", PROJECT_ID)
     assert completed.returncode == 0, completed.stderr
     card = _card(completed.stdout, "evaluator-quality")
     assert "did not produce the expected probe ordering" in card
@@ -287,7 +287,7 @@ def test_a_stable_but_misranking_scorer_is_told_to_fix_what_it_measures(
 
 
 def test_a_repeatable_scorer_is_still_called_repeatable(healthy_tier1: Path) -> None:
-    completed = run_tier2("--from-audit", str(healthy_tier1), "--run-id", RUN_ID)
+    completed = run_tier2("--from-audit", str(healthy_tier1), "--run-id", RUN_ID, "--project-id", PROJECT_ID)
     assert completed.returncode == 0, completed.stderr
     card = _card(completed.stdout, "evaluator-quality")
     assert "found it repeatable" in card
@@ -298,7 +298,7 @@ def test_list_runs_is_only_offered_when_asked_for(healthy_tier1: Path) -> None:
     without = run_tier2("--from-audit", str(healthy_tier1))
     assert "APPROVAL CARD — list-runs" not in without.stdout
     assert "pass --list-runs" in without.stdout
-    with_flag = run_tier2("--from-audit", str(healthy_tier1), "--list-runs")
+    with_flag = run_tier2("--from-audit", str(healthy_tier1), "--list-runs", "--project-id", PROJECT_ID)
     assert "APPROVAL CARD — list-runs" in with_flag.stdout
 
 
@@ -309,13 +309,13 @@ def test_list_runs_reports_completed_runs_newest_first(
         completed = run_tier2(
             "--from-audit", str(healthy_tier1),
             "--backend-url", backend.url,
-            "--list-runs",
+            "--list-runs", "--project-id", PROJECT_ID,
             "--approve", "list-runs",
         )
         assert completed.returncode == 0, completed.stderr
         assert [(method, path) for method, path, _ in log_rows(backend)] == [
-            ("GET", "/api/v1/experiments?limit=10"),
-            ("GET", "/api/v1/experiment-runs/"
+            ("GET", f"/api/v1beta/projects/{PROJECT_ID}/experiments?limit=10"),
+            ("GET", f"/api/v1/projects/{PROJECT_ID}/experiment-runs/"
                     "cbb7bf81-06cb-4677-aa82-19bf8627afab/runs"),
         ]
     # The verbatim body is relayed in full, running rows included; the summary
@@ -343,7 +343,7 @@ def test_a_missing_key_stops_a_backend_check_before_any_request(
         completed = run_tier2(
             "--from-audit", str(healthy_tier1),
             "--backend-url", backend.url,
-            "--run-id", RUN_ID,
+            "--run-id", RUN_ID, "--project-id", PROJECT_ID,
             "--approve", "evaluator-quality",
         )
         assert completed.returncode == 2
@@ -413,7 +413,7 @@ def test_stop_here_cannot_be_approved(
 def test_every_card_discloses_where_the_api_key_travels(
     healthy_tier1: Path
 ) -> None:
-    completed = run_tier2("--from-audit", str(healthy_tier1), "--list-runs")
+    completed = run_tier2("--from-audit", str(healthy_tier1), "--list-runs", "--project-id", PROJECT_ID)
     cards = completed.stdout.count("APPROVAL CARD")
     assert cards >= 8
     assert completed.stdout.count("Your API key        :") == cards
@@ -426,7 +426,7 @@ def test_a_backend_url_carrying_the_api_prefix_is_refused(
     completed = run_tier2(
         "--from-audit", str(healthy_tier1),
         "--backend-url", "https://portal.traigent.ai/api/v1",
-        "--run-id", RUN_ID,
+        "--run-id", RUN_ID, "--project-id", PROJECT_ID,
         "--approve", "evaluator-quality",
     )
     assert completed.returncode == 2
@@ -435,7 +435,7 @@ def test_a_backend_url_carrying_the_api_prefix_is_refused(
 
 def test_no_card_promises_a_finding_it_cannot_produce(healthy_tier1: Path) -> None:
     """An offer says what it RETRIEVES; the promise words belong to nothing here."""
-    completed = run_tier2("--from-audit", str(healthy_tier1), "--list-runs")
+    completed = run_tier2("--from-audit", str(healthy_tier1), "--list-runs", "--project-id", PROJECT_ID)
     out = completed.stdout
     assert "says WHICH of those rows to fix" not in out
     assert "settles" not in out
@@ -506,7 +506,7 @@ def test_a_stale_all_clear_recommends_rerunning_the_audit(
     stale = tmp_path / "stale report.json"
     stale.write_text(json.dumps(report), encoding="utf-8")
     completed = run_tier2(
-        "--from-audit", str(stale), *(("--run-id", run_id) if run_id else ())
+        "--from-audit", str(stale), *(("--run-id", run_id, "--project-id", PROJECT_ID) if run_id else ())
     )
     assert completed.returncode == 0, completed.stderr
     assert "Traceback" not in completed.stderr
@@ -548,7 +548,7 @@ def test_a_fresh_mixed_error_report_is_not_called_repeatable(tmp_path: Path) -> 
     assert "APPROVAL CARD — stop-here   (recommended)" in without.stdout
     assert without.stdout.count("(recommended)") == 1
 
-    with_run = run_tier2("--from-audit", str(report), "--run-id", RUN_ID)
+    with_run = run_tier2("--from-audit", str(report), "--run-id", RUN_ID, "--project-id", PROJECT_ID)
     assert with_run.returncode == 0, with_run.stderr
     assert "APPROVAL CARD — evaluator-quality   (recommended)" in with_run.stdout
     card = _card(with_run.stdout, "evaluator-quality")
@@ -574,7 +574,7 @@ def test_a_probe_with_no_finite_score_is_not_called_repeat_scored(
         "def score(output, expected):\n    return float('nan')\n", encoding="utf-8"
     )
     report = _tier1_report(project, tmp_path / "tier1")
-    completed = run_tier2("--from-audit", str(report), "--run-id", RUN_ID)
+    completed = run_tier2("--from-audit", str(report), "--run-id", RUN_ID, "--project-id", PROJECT_ID)
     assert completed.returncode == 0, completed.stderr
     card = _card(completed.stdout, "evaluator-quality")
     assert "repeat-scored" not in card
@@ -692,7 +692,7 @@ def test_a_stored_all_clear_over_an_attention_area_is_stale(
     stale = tmp_path / "stale report.json"
     stale.write_text(json.dumps(report), encoding="utf-8")
     completed = run_tier2(
-        "--from-audit", str(stale), *(("--run-id", run_id) if run_id else ())
+        "--from-audit", str(stale), *(("--run-id", run_id, "--project-id", PROJECT_ID) if run_id else ())
     )
     assert completed.returncode == 0, completed.stderr
     assert "Traceback" not in completed.stderr

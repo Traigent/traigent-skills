@@ -229,7 +229,9 @@ class FakeBackend:
         bad_envelope: bool = False,
         error_status: int | None = None,
         echo_key_in_error: bool = False,
+        project_id: str = PROJECT_ID,
     ) -> None:
+        self.project_id = project_id
         self.run_id = run_id
         self.computed = computed
         self.experiments_in_reply = experiments_in_reply
@@ -282,20 +284,32 @@ class FakeBackend:
             return 200, {"data": "status: excellent, evaluator: reliable"}
 
         parts = [part for part in route.strip("/").split("/") if part]
-        if parts[:3] == ["api", "v1", "experiments"] and method == "GET":
-            return 200, experiments_page(self.experiments_in_reply, self.experiment_id)
-        if parts[:3] == ["api", "v1", "experiment-runs"] and parts[-1:] == ["runs"]:
-            return 200, experiment_runs(self.run_id)
-        if parts[:4] == ["api", "v1", "analytics", "runs"] and len(parts) == 6:
-            if parts[4] != self.run_id:
+        # The project-addressed readers answer only for ``project_id``: another
+        # project (or the retired account-wide address) is a 404, so a script that
+        # drops or swaps the project cannot pass.
+        if parts[:3] == ["api", "v1beta", "projects"] and len(parts) > 3:
+            if parts[3] != self.project_id:
                 return 404, self._not_found()
-            tail = parts[5]
-            if tail == "evaluator-quality":
-                return 200, evaluator_quality(parts[4])
-            if tail == "example-insights":
-                return 200, example_insights(parts[4])
-            if tail == "decision-payload":
-                return 200, decision_payload(parts[4])
+            rest = parts[4:]
+            if rest == ["experiments"] and method == "GET":
+                return 200, experiments_page(self.experiments_in_reply,
+                                             self.experiment_id)
+            if rest[:2] == ["analytics", "runs"] and len(rest) == 4:
+                if rest[2] != self.run_id:
+                    return 404, self._not_found()
+                tail = rest[3]
+                if tail == "evaluator-quality":
+                    return 200, evaluator_quality(rest[2])
+                if tail == "example-insights":
+                    return 200, example_insights(rest[2])
+                if tail == "decision-payload":
+                    return 200, decision_payload(rest[2])
+        if parts[:3] == ["api", "v1", "projects"] and len(parts) > 3:
+            if parts[3] != self.project_id:
+                return 404, self._not_found()
+            rest = parts[4:]
+            if rest[:1] == ["experiment-runs"] and rest[-1:] == ["runs"]:
+                return 200, experiment_runs(self.run_id)
         if parts[:4] == ["api", "v1", "analytics", "example-scoring"]:
             tail = parts[5] if len(parts) > 5 else ""
             if tail == "compute" and method == "POST":

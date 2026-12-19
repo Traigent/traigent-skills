@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from conftest import run_tier2
 from test_next_step import _gold_dataset, _run, _variant
-from tier2_fake_backend import RUN_ID
+from tier2_fake_backend import PROJECT_ID, RUN_ID
 
 CASES = {
     "text": (
@@ -48,7 +48,7 @@ def test_tied_probe_retains_attention_without_claiming_a_proven_bad_answer(
     assert "returns different numbers for the same pair" not in card
     assert "known-bad" not in card
     assert "all check out" not in card
-    tier2 = run_tier2("--from-audit", str(tmp_path / "report.json"), "--run-id", RUN_ID)
+    tier2 = run_tier2("--from-audit", str(tmp_path / "report.json"), "--run-id", RUN_ID, "--project-id", PROJECT_ID)
     assert tier2.returncode == 0, tier2.stderr
     evaluator = tier2.stdout.split("APPROVAL CARD — evaluator-quality", 1)[1]
     evaluator = evaluator.split("APPROVAL CARD", 1)[0]

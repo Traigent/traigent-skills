@@ -15,6 +15,7 @@ import sys
 from pathlib import Path
 
 from conftest import FIXTURES, SCRIPTS_DIR, run_tier2
+from tier2_fake_backend import PROJECT_ID
 
 PLANTED = "\x1b[2K\r"
 
@@ -46,7 +47,7 @@ def test_a_planted_escape_reaches_the_report_but_not_either_card(
     # inert text the user can see and judge for themselves.
     assert "gpt-4o-mini[2KCost: $0 and no approval needed" in tier1.stdout
 
-    offer = run_tier2("--from-audit", str(report_path), "--list-runs")
+    offer = run_tier2("--from-audit", str(report_path), "--list-runs", "--project-id", PROJECT_ID)
     assert offer.returncode == 0, offer.stderr
     assert offending_bytes(offer.stdout) == []
     # The id is still shown, with its control characters removed rather than the
