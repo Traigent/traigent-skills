@@ -990,11 +990,7 @@ def _add_inline_knobs(
     absent."""
     unread: list[ast.keyword] = []
     for keyword in decorator.keywords:
-        if keyword.arg in DECORATOR_OPTION_KEYWORDS:
-            continue
-        if keyword.arg and _is_scalar_literal(keyword.value):
-            # cost_limit=2, plateau_epsilon=0.01: a runtime option, never a knob
-            # (an inline knob is a constructor call or a numeric pair).
+        if _is_runtime_option_keyword(keyword):
             continue
         knob_node = (
             _resolve_inline_knob(keyword.value, assignments) if keyword.arg else None
@@ -1002,35 +998,54 @@ def _add_inline_knobs(
         if knob_node is None:
             unread.append(keyword)
             continue
-        values, readable = [], False
-        if (
-            isinstance(knob_node, ast.Call)
-            and _inline_factory(knob_node.func) in CHOICES_FACTORIES
-        ):
-            values, readable = knob_values(knob_node)
-        parameters, literals, dynamic = surface
-        entry.knobs.append(
-            Knob(
-                name=keyword.arg,
-                values=values,
-                values_readable=readable,
-                status=knob_status(keyword.arg, parameters, literals, dynamic),
-                file=entry.file,
-                line=getattr(keyword.value, "lineno", node.lineno),
-            )
-        )
+        entry.knobs.append(_inline_knob(entry, keyword, knob_node, node, surface))
     if unread and entry.config_space_note is None:
-        shown = ", ".join(
-            f"`{kw.arg}={_expr_text(kw.value)}`"
-            if kw.arg
-            else f"`**{_expr_text(kw.value)}`"
-            for kw in unread
-        )
-        entry.config_space_note = (
-            f"decorator keyword(s) {shown} at {entry.file}:{unread[0].value.lineno} "
-            "are not a decorator option and not a Choices/Range/IntRange/LogRange "
-            "call the audit can read, so any knobs they declare were not inventoried"
-        )
+        entry.config_space_note = _unread_keywords_note(entry.file, unread)
+
+
+def _is_runtime_option_keyword(keyword: ast.keyword) -> bool:
+    """A decorator option, or a scalar literal such as ``cost_limit=2`` or
+    ``plateau_epsilon=0.01``: a runtime option, never a knob (an inline knob is a
+    constructor call or a numeric pair)."""
+    if keyword.arg in DECORATOR_OPTION_KEYWORDS:
+        return True
+    return bool(keyword.arg) and _is_scalar_literal(keyword.value)
+
+
+def _inline_knob(
+    entry: EntryPoint,
+    keyword: ast.keyword,
+    knob_node: ast.expr,
+    node: ast.FunctionDef | ast.AsyncFunctionDef,
+    surface: tuple[set[str], set[str], bool],
+) -> Knob:
+    values, readable = [], False
+    if (
+        isinstance(knob_node, ast.Call)
+        and _inline_factory(knob_node.func) in CHOICES_FACTORIES
+    ):
+        values, readable = knob_values(knob_node)
+    parameters, literals, dynamic = surface
+    return Knob(
+        name=keyword.arg,
+        values=values,
+        values_readable=readable,
+        status=knob_status(keyword.arg, parameters, literals, dynamic),
+        file=entry.file,
+        line=getattr(keyword.value, "lineno", node.lineno),
+    )
+
+
+def _unread_keywords_note(file: str, unread: list[ast.keyword]) -> str:
+    shown = ", ".join(
+        f"`{kw.arg}={_expr_text(kw.value)}`" if kw.arg else f"`**{_expr_text(kw.value)}`"
+        for kw in unread
+    )
+    return (
+        f"decorator keyword(s) {shown} at {file}:{unread[0].value.lineno} "
+        "are not a decorator option and not a Choices/Range/IntRange/LogRange "
+        "call the audit can read, so any knobs they declare were not inventoried"
+    )
 
 
 def _add_declared_knobs(
