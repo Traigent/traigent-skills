@@ -35,13 +35,14 @@ Use only these analytics tool names:
 
 | Tool | Signature | Use |
 |---|---|---|
-| `analytics_get_run_decision_brief` | `(project_id, run_id, intent="iterate")` | Fetch the v0 decision payload for one run. Call first. |
-| `analytics_get_run_report` | `(project_id, run_id)` | Fetch the backend analytics report payload for one run. |
+| `analytics_get_experiment_run_ref` | `(project_id, run_id)` | Get a run's public `experiment_run_ref`, which the brief and report tools take. |
+| `analytics_get_run_decision_brief` | `(project_id, experiment_run_ref, intent="iterate")` | Fetch the v0 decision payload for one run. Call first. |
+| `analytics_get_run_report` | `(project_id, experiment_run_ref)` | Fetch the backend analytics report payload for one run. |
 | `analytics_get_project_overview` | `(project_id)` | Fetch the project-level optimization overview. |
 | `analytics_compare_runs` | `(project_id, run_ids)` | Compare two or more runs. |
 | `analytics_list_experiment_groups` | `(project_id, agent_id=None, dataset_id=None)` | List experiment-group cohorts keyed by agent+dataset. Requires an SDK build that exposes the experiment-group analytics tools. |
-| `analytics_get_experiment_group` | `(project_id, group_id)` | Fetch one experiment-group cohort's metadata. Same SDK gate. |
-| `analytics_list_experiment_group_configuration_runs` | `(project_id, group_id)` | Fetch source-preserving configuration-run rows across the cohort's runs. Same SDK gate. |
+| `analytics_get_experiment_group` | `(project_id, group_id)` | Fetch one experiment-group cohort's metadata and column manifest. Same SDK gate. |
+| `analytics_list_experiment_group_configuration_runs` | `(project_id, group_id, cursor=None, limit=20)` | Fetch one page of source-preserving configuration-run rows across the cohort's runs. Same SDK gate. |
 | `analytics_get_single_run_pareto` | `(project_id, run_id, x_measure="cost", y_measure="quality", request_count=1)` | Fetch one run's Pareto frontier (cost/quality trade-off). |
 | `analytics_get_correlation_matrix` | `(project_id, run_id, method="pearson", min_sample=3)` | Fetch one run's measure/parameter correlations. |
 | `analytics_get_run_leaderboard` | `(project_id, run_id, objective="weighted", weights=None, constraints=None, request_count=1, limit=50)` | Rank a run's configs by a weighted objective. |
@@ -59,10 +60,12 @@ Call this first:
 ```text
 analytics_get_run_decision_brief(
     project_id = "<explicit project id>",
-    run_id     = "<explicit run id>",
+    experiment_run_ref = "<the run's public reference>",
     intent     = "iterate" | "deploy" | "debug" | "report",
 )
 ```
+
+The report and brief tools take the run's public `experiment_run_ref`, not its run id; `analytics_get_experiment_run_ref(project_id, run_id)` gets it from a run id.
 
 The MCP tool returns:
 
@@ -99,7 +102,7 @@ omit it; do not reference or invent fields that are not in the schema.
 Use these registered read tools when the user asks for broader context:
 
 ```text
-analytics_get_run_report(project_id = "<project id>", run_id = "<run id>")
+analytics_get_run_report(project_id = "<project id>", experiment_run_ref = "<the run's public reference>")
 analytics_get_project_overview(project_id = "<project id>")
 analytics_compare_runs(project_id = "<project id>", run_ids = ["<run a>", "<run b>"])
 ```
@@ -116,7 +119,7 @@ for one agent+dataset:
 ```text
 analytics_list_experiment_groups(project_id = "<project id>", agent_id = "<optional agent id>", dataset_id = "<optional dataset id>")
 analytics_get_experiment_group(project_id = "<project id>", group_id = "<group id>")
-analytics_list_experiment_group_configuration_runs(project_id = "<project id>", group_id = "<group id>")
+analytics_list_experiment_group_configuration_runs(project_id = "<project id>", group_id = "<group id>", cursor = "<optional next_cursor>", limit = <optional 1..100>)
 ```
 
 Requires an SDK build that exposes the experiment-group analytics tools. If unavailable, fall back
@@ -126,10 +129,15 @@ Return shape summary:
 
 - `analytics_list_experiment_groups` returns `ok: true` plus an experiment-group list, with each
   group keyed by agent+dataset and including its `group_id` and source metadata when present.
-- `analytics_get_experiment_group` returns `ok: true` plus one experiment-group metadata object.
-- `analytics_list_experiment_group_configuration_runs` returns `ok: true` plus configuration-run
-  rows. Each row preserves source ids such as `experiment_run_id`, `configuration_run_id`, and
+- `analytics_get_experiment_group` returns `ok: true` plus one experiment-group metadata object
+  with its `column_manifest`. It does not include source experiments.
+- `analytics_list_experiment_group_configuration_runs` returns `ok: true` plus one page:
+  configuration-run rows (`items`), `column_manifest`, `limit`, `next_cursor`, and `has_more`.
+  Each row preserves source ids such as `experiment_run_id`, `configuration_run_id`, and
   `trial_number`, plus `configuration`, `measures`, status, and timestamp fields when present.
+
+`cursor` and `limit` need an SDK build whose tool accepts them. While `has_more` is true, call
+again with `cursor` set to `next_cursor`, unchanged; rows from one page are not the whole cohort.
 
 Present the configuration-run response as one table labelled `grouped by agent+dataset — rows
 remain individual source runs`. This table is a presentation aggregation over source rows, not a

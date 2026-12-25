@@ -8,7 +8,7 @@ metadata:
   traigent-stage: analyze
   traigent-maturity: stable
   author: Traigent
-  version: "1.2.18"
+  version: "1.2.19"
 ---
 
 # Traigent Analyze Guidance
@@ -244,18 +244,18 @@ retry. Retry **at most once**; if the second attempt also fails, fall through to
 Mode C for local diagnosis instead of retrying again.
 
 **No-MCP fallback (headless or unattended sessions).** When the tool is not listed and a restart is
-not possible, read the same brief over REST (`GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/decision-payload`) and present its fields verbatim, exactly as for the tool:
+not possible, read the same brief over REST (`GET /api/v1/projects/{project_id}/experiment-runs/{experiment_run_ref}/decision-payload`; the path takes the run's public `experiment_run_` ref, `experiment_run_` followed by 32 hex characters, not an internal run id, and the optional `intent` query parameter selects the rule set) and present its fields verbatim, exactly as for the tool. To get that ref from a run id, `GET /api/v1/projects/{project_id}/experiment-runs/{run_id}/results?per_page=1` returns it as the top-level `experiment_run_ref` (`null` for a run that predates references, which has no brief to read):
 
 ```bash
 printf 'header = "X-API-Key: %s"\n' "$TRAIGENT_API_KEY" | curl -fsS --config - \
   -H "X-Project-Id: <project_id>" \
-  "${TRAIGENT_BACKEND_URL:-https://portal.traigent.ai}/api/v1beta/projects/<project_id>/analytics/runs/<run_id>/decision-payload?intent=iterate"
+  "${TRAIGENT_BACKEND_URL:-https://portal.traigent.ai}/api/v1/projects/<project_id>/experiment-runs/<experiment_run_ref>/decision-payload?intent=iterate"
 ```
 
 `printf` is a shell builtin, so the key is not in any process listing; curl reads the header from
 stdin (`--config -`). Never put the key in a curl argument.
 
-`intent` is `iterate`, `deploy`, `debug` or `report`. The response is wrapped as
+`intent` is optional and is `iterate` (the server default), `deploy`, `debug` or `report`. The response is wrapped as
 `{"success": true, "data": {...}}`; the brief is `data`, and it must carry `run_id`, `project_id`, `intent`, `headline`, `confidence`,
 `recommended_action`, `evidence`, `drilldowns` and `warnings`. A response missing any of those is
 malformed: report it, do not present it as a recommendation. Use the dev backend URL for a
@@ -297,10 +297,10 @@ and fetch a fresh brief.
 1. Collect the completed run id, its project id, and the portal `View` link.
    In SDK >= 0.18.1.dev2, `result.experiment_run_id` (and `result.experiment_id`) are
    populated directly on the optimize result object — use `result.experiment_run_id` as
-   the `run_id`. Do not ask the user to search logs; the value is on the result.
+   the run id. Do not ask the user to search logs; the value is on the result.
    ```python
    results = await my_func.optimize(max_trials=10)
-   run_id = results.experiment_run_id   # available directly; pass this to the decision brief
+   run_id = results.experiment_run_id   # available directly; used to get the run's reference
    ```
 2. Fetch exactly one decision brief through the `traigent-analytics` MCP
    server:
@@ -308,10 +308,12 @@ and fetch a fresh brief.
    ```text
    analytics_get_run_decision_brief(
        project_id = "<the project the run belongs to>",
-       run_id     = "<the completed run id>",
+       experiment_run_ref = "<the run's public reference>",
        intent     = "iterate",
    )
    ```
+
+   The report and brief tools take the run's public `experiment_run_ref`, not its run id; `analytics_get_experiment_run_ref(project_id, run_id)` gets it from a run id.
 
    Use `intent="iterate"` for choosing the next optimization round, `"deploy"`
    for a promotion decision, and `"debug"` for a run that looks broken;
@@ -455,19 +457,20 @@ parameters" is a hypothesis to test, not a finding.
 ### Example-Side Evidence
 
 <!-- PROTECTED -->
-Use example-side evidence when the aggregate score hides where the candidate wins or fails. `ExampleInsightsClient` requires a Traigent account/backend and returns scoring metadata only: example ids, sample counts, algorithm version, and scored flags. It does not expose proprietary difficulty, informativeness, ambiguity, or latent feature-vector values. The ranked and flagged "examples to review" surface (`analytics_get_example_insights` / `GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/example-insights`) is likewise non-signal: it ranks by review urgency and provides enum flags and a suggested action — never raw scores or hidden feature values.
+Use example-side evidence when the aggregate score hides where the candidate wins or fails. `ExampleInsightsClient` requires a Traigent account/backend and returns scoring metadata only: example ids, sample counts, algorithm version, and scored flags. It does not expose proprietary difficulty, informativeness, ambiguity, or latent feature-vector values. The ranked and flagged "examples to review" surface (`analytics_get_example_insights` / `GET /api/v1/projects/{project_id}/analytics/runs/{run_id}/example-insights`) is likewise non-signal: it ranks by review urgency and provides enum flags and a suggested action — never raw scores or hidden feature values.
 <!-- /PROTECTED -->
 
 > **Import note (verified against SDK 0.18.x):** `ExampleInsightsClient` ships in the core SDK at `traigent.analytics` — no separate install required. The module's own `DeprecationWarning` points at the separate `traigent-analytics` plugin, but that plugin does not export `ExampleInsightsClient` (`from traigent_analytics import ExampleInsightsClient` raises `ImportError`); use the core import below and ignore the warning for this class. **Caveat if you HAVE installed the plugin:** the core shim then defers to the plugin and stops exposing this class, so the import below itself raises `ImportError` — uninstall the plugin or use the deep import `from traigent.analytics.example_insights import ExampleInsightsClient` (works with or without the plugin, verified).
 
-`ExampleInsightsClient` takes the **`/api/v1` base** (`https://portal.traigent.ai/api/v1`), while `BackendAnalyticsClient` and `traigent plan --backend-url` take the **origin** (`https://portal.traigent.ai`) — mixing the two gives a 405 or a doubled path (full table in `traigent-setup-audit`).
+`ExampleInsightsClient` takes the **origin** (`https://portal.traigent.ai`), like `BackendAnalyticsClient` and `traigent plan --backend-url`; a path such as `/api/v1` raises `ValueError`. It also needs the project that owns the run: pass `project_id` or set `TRAIGENT_PROJECT_ID`, or the request is refused before it is sent. This needs SDK `<RELEASE>` or newer (full table in `traigent-setup-audit`).
 
 ```python
 from traigent.analytics import ExampleInsightsClient
 
 async def fetch_example_metadata(run_id: str):
     async with ExampleInsightsClient(
-        backend_url="https://portal.traigent.ai/api/v1",
+        backend_url="https://portal.traigent.ai",
+        project_id="your-project-id",  # or set TRAIGENT_PROJECT_ID
         timeout=60.0,
     ) as client:
         job = await client.compute_scores(experiment_run_id=run_id)
@@ -477,15 +480,15 @@ async def fetch_example_metadata(run_id: str):
         return {"status": status, "scores": scores, "quality": quality}
 ```
 
-When aggregate scores hide where the candidate wins or fails, pull the ranked "examples to review" rows: use the `analytics_get_example_insights` MCP tool (or the `GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/example-insights` endpoint). Work through rows in `review_priority` order (critical first) and use each row's `suspicious_flags` and `recommended_action` to choose the next iteration — these are coarse enum signals, not hidden numeric scores. See `traigent-dataset-curate` for the flag-to-action guide.
+When aggregate scores hide where the candidate wins or fails, pull the ranked "examples to review" rows: use the `analytics_get_example_insights` MCP tool (or the `GET /api/v1/projects/{project_id}/analytics/runs/{run_id}/example-insights` endpoint). Work through rows in `review_priority` order (critical first) and use each row's `suspicious_flags` and `recommended_action` to choose the next iteration — these are coarse enum signals, not hidden numeric scores. See `traigent-dataset-curate` for the flag-to-action guide.
 
 Backend-only report surfaces, each requiring a Traigent account/backend:
 
-- `GET /api/v1beta/projects/{project_id}/experiment-runs/runs/{run_id}/report-payload`: winner, trade-off, and stability insights.
+- `GET /api/v1beta/projects/{project_id}/experiment-runs/{experiment_run_ref}/report-payload` (the path takes the run's public `experiment_run_ref` or its run id): winner, trade-off, and stability insights.
 - `/api/v1/optimization-comparisons`: cross-run comparison across candidate runs.
 <!-- contract: path /api/v1/optimization-comparisons in traigent.cloud.analytics_client -->
 - Example-scoring compute, scores, and dataset-quality endpoints: scoring status and scoring metadata.
-- `GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/example-insights`: ranked and flagged examples to review (IP-safe: review_priority, suspicious_flags, recommended_action).
+- `GET /api/v1/projects/{project_id}/analytics/runs/{run_id}/example-insights`: ranked and flagged examples to review (IP-safe: review_priority, suspicious_flags, recommended_action).
 
 ### Next-Step Decision Table
 

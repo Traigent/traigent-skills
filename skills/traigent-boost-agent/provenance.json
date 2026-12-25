@@ -1,10 +1,10 @@
 {
   "schema": "skill-provenance/v1",
-  "doc_hash": "e27971f3fb79c7b6",
+  "doc_hash": "085070ebd68f2f24",
   "reference_hashes": {
     "references/codebase-analysis.md": "82a4fd22bde88335",
     "references/economics-characterization.v0.md": "e6df1645696c6290",
-    "references/insights-and-iteration.md": "3a0cfadff3cfcaf6",
+    "references/insights-and-iteration.md": "13588f765f43dc1a",
     "references/instrument-recipe.md": "af70c3d35f984433",
     "references/run-cost-and-limits.md": "6a902dfd36daecb7"
   },
@@ -410,6 +410,26 @@
       "doc_before_hash": "76147c542b44f4e2",
       "doc_after_hash": "e27971f3fb79c7b6",
       "note": "Version-correct apply=False and resume_from statements for released SDKs.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "example-insights-origin-and-project-2026-12-22",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-22T00:00:00Z",
+      "note": "ExampleInsightsClient takes the backend origin and needs a project.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "project-addresses-combined-2026-12-24",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-24T00:00:00Z",
+      "doc_before_hash": "e27971f3fb79c7b6",
+      "doc_after_hash": "085070ebd68f2f24",
+      "note": "Combines the project address edits; the entries above without hashes record each of them.",
       "source_type": "agent"
     }
   ]

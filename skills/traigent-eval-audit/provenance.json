@@ -1,6 +1,6 @@
 {
   "schema": "skill-provenance/v1",
-  "doc_hash": "1419f9c74afc637b",
+  "doc_hash": "3fdeba9b6f6e89ea",
   "reference_hashes": {
     "references/economics-characterization.v0.md": "e6df1645696c6290",
     "references/scorer-equivalence-check.md": "dc7965ecf4c8a317",
@@ -241,6 +241,26 @@
       "doc_before_hash": "43e36beb01169123",
       "doc_after_hash": "1419f9c74afc637b",
       "note": "Teach the project-addressed evaluator-quality read; stop teaching promotion and example-id requests that are no longer offered.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "analytics-run-and-ref-routes-2026-12-21",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-21T00:00:00Z",
+      "note": "Run analysis reads use the project analytics run routes and the run's public experiment_run_ref.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "project-addresses-combined-2026-12-24",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-24T00:00:00Z",
+      "doc_before_hash": "1419f9c74afc637b",
+      "doc_after_hash": "3fdeba9b6f6e89ea",
+      "note": "Combines the project address edits; the entries above without hashes record each of them.",
       "source_type": "agent"
     }
   ]

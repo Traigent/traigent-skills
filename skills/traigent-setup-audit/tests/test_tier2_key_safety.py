@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 
 from conftest import recorded_argv, run_tier2
-from tier2_fake_backend import FakeBackend, PROJECT_ID, RUN_ID
+from tier2_fake_backend import FakeBackend, PROJECT_ID, RUN_ID, RUN_REF
 
 
 def all_output(completed, *paths: Path) -> str:
@@ -47,6 +47,7 @@ def test_the_key_is_absent_from_every_run_mode_output(
             "--approve", "evaluator-quality",
             "--approve", "example-insights",
             "--approve", "example-scoring",
+            "--run-ref", RUN_REF,
             "--approve", "decision-brief",
             "--receipt", str(receipt),
             "--json", str(record),

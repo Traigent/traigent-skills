@@ -5,45 +5,15 @@
     "repo": "Traigent/TraigentBackend"
   },
   "projection": {
-    "added_ops": 53,
-    "operation_table_ref": "a8916101c2c6d8241ff34df3c68e311e4709d645",
-    "retired_ops": 86
+    "added_ops": 101,
+    "operation_table_ref": "3afcc0c0088bdb596ecbe2be342d18f7e9f457c4",
+    "retired_ops": 433
   },
   "routes": [
     {
       "blueprint": "admin",
       "method": "DELETE",
       "path_template": "/api/v1/admin/users/<user_id>"
-    },
-    {
-      "blueprint": "agent",
-      "method": "DELETE",
-      "path_template": "/api/v1/agents/<path:agent_id>"
-    },
-    {
-      "blueprint": "configuration_run",
-      "method": "DELETE",
-      "path_template": "/api/v1/configuration-runs/<config_run_id>"
-    },
-    {
-      "blueprint": "costs",
-      "method": "DELETE",
-      "path_template": "/api/v1/costs/budget/<budget_id>"
-    },
-    {
-      "blueprint": "dataset",
-      "method": "DELETE",
-      "path_template": "/api/v1/datasets/<string:dataset_id>"
-    },
-    {
-      "blueprint": "dataset",
-      "method": "DELETE",
-      "path_template": "/api/v1/datasets/<string:dataset_id>/examples/<string:example_id>"
-    },
-    {
-      "blueprint": "dataset",
-      "method": "DELETE",
-      "path_template": "/api/v1/datasets/<string:dataset_id>/files/<string:file_id>"
     },
     {
       "blueprint": "example_set",
@@ -66,11 +36,6 @@
       "path_template": "/api/v1/keys/<key_id>/resources/<resource_type>/<resource_id>"
     },
     {
-      "blueprint": "measure",
-      "method": "DELETE",
-      "path_template": "/api/v1/measures/<string:measure_id>"
-    },
-    {
       "blueprint": "mfa",
       "method": "DELETE",
       "path_template": "/api/v1/mfa/disable"
@@ -81,14 +46,39 @@
       "path_template": "/api/v1/models/<model_id>"
     },
     {
-      "blueprint": "monitoring",
+      "blueprint": "agent_project",
       "method": "DELETE",
-      "path_template": "/api/v1/monitoring/security/<path:path>"
+      "path_template": "/api/v1/projects/<string:project_id>/agents/<path:agent_ref>"
     },
     {
-      "blueprint": "planner",
+      "blueprint": "configuration_run",
       "method": "DELETE",
-      "path_template": "/api/v1/planner/drafts/<draft_id>"
+      "path_template": "/api/v1/projects/<string:project_id>/configuration-runs/<configuration_run_ref>"
+    },
+    {
+      "blueprint": "project_datasets",
+      "method": "DELETE",
+      "path_template": "/api/v1/projects/<string:project_id>/datasets/<string:dataset_id>"
+    },
+    {
+      "blueprint": "project_datasets",
+      "method": "DELETE",
+      "path_template": "/api/v1/projects/<string:project_id>/datasets/<string:dataset_id>/examples/<string:example_id>"
+    },
+    {
+      "blueprint": "project_datasets",
+      "method": "DELETE",
+      "path_template": "/api/v1/projects/<string:project_id>/datasets/<string:dataset_id>/files/<string:file_id>"
+    },
+    {
+      "blueprint": "project_measures",
+      "method": "DELETE",
+      "path_template": "/api/v1/projects/<string:project_id>/measures/<string:measure_id>"
+    },
+    {
+      "blueprint": "prompt_management",
+      "method": "DELETE",
+      "path_template": "/api/v1/projects/<string:project_id>/prompts/<string:prompt_ref>"
     },
     {
       "blueprint": "retrieval_config",
@@ -101,39 +91,9 @@
       "path_template": "/api/v1/sessions/<session_id>"
     },
     {
-      "blueprint": "trial",
-      "method": "DELETE",
-      "path_template": "/api/v1/trials/<trial_id>"
-    },
-    {
-      "blueprint": "observability",
-      "method": "DELETE",
-      "path_template": "/api/v1beta/observability/traces/<trace_id>/comments/<comment_id>"
-    },
-    {
-      "blueprint": "observability",
-      "method": "DELETE",
-      "path_template": "/api/v1beta/observability/traces/<trace_id>/feedback"
-    },
-    {
-      "blueprint": "agent",
-      "method": "DELETE",
-      "path_template": "/api/v1beta/projects/<string:project_id>/agents/<path:agent_id>"
-    },
-    {
-      "blueprint": "configuration_run",
-      "method": "DELETE",
-      "path_template": "/api/v1beta/projects/<string:project_id>/configuration-runs/<config_run_id>"
-    },
-    {
       "blueprint": "experiment",
       "method": "DELETE",
       "path_template": "/api/v1beta/projects/<string:project_id>/experiments/<experiment_id>"
-    },
-    {
-      "blueprint": "measure",
-      "method": "DELETE",
-      "path_template": "/api/v1beta/projects/<string:project_id>/measures/<string:measure_id>"
     },
     {
       "blueprint": "observability",
@@ -149,26 +109,6 @@
       "blueprint": "planner",
       "method": "DELETE",
       "path_template": "/api/v1beta/projects/<string:project_id>/planner/drafts/<draft_id>"
-    },
-    {
-      "blueprint": "prompt_management",
-      "method": "DELETE",
-      "path_template": "/api/v1beta/projects/<string:project_id>/prompts/<path:prompt_name>"
-    },
-    {
-      "blueprint": "trial",
-      "method": "DELETE",
-      "path_template": "/api/v1beta/projects/<string:project_id>/trials/<trial_id>"
-    },
-    {
-      "blueprint": "prompt_management",
-      "method": "DELETE",
-      "path_template": "/api/v1beta/prompts/<path:prompt_name>"
-    },
-    {
-      "blueprint": "prompt_management",
-      "method": "DELETE",
-      "path_template": "/prompts/<path:prompt_name>"
     },
     {
       "blueprint": "app",
@@ -201,24 +141,9 @@
       "path_template": "/api/health/ready"
     },
     {
-      "blueprint": "openapi",
-      "method": "GET",
-      "path_template": "/api/openapi.json"
-    },
-    {
       "blueprint": "rate_limits_compat",
       "method": "GET",
       "path_template": "/api/rate-limits/health"
-    },
-    {
-      "blueprint": "rate_limits_compat",
-      "method": "GET",
-      "path_template": "/api/rate-limits/status"
-    },
-    {
-      "blueprint": "rate_limits_compat",
-      "method": "GET",
-      "path_template": "/api/rate-limits/status/user/<user_id>"
     },
     {
       "blueprint": "admin",
@@ -229,156 +154,6 @@
       "blueprint": "admin",
       "method": "GET",
       "path_template": "/api/v1/admin/access-codes/usage"
-    },
-    {
-      "blueprint": "admin",
-      "method": "GET",
-      "path_template": "/api/v1/admin/stats"
-    },
-    {
-      "blueprint": "admin",
-      "method": "GET",
-      "path_template": "/api/v1/admin/users"
-    },
-    {
-      "blueprint": "admin",
-      "method": "GET",
-      "path_template": "/api/v1/admin/users/<user_id>"
-    },
-    {
-      "blueprint": "agent",
-      "method": "GET",
-      "path_template": "/api/v1/agents"
-    },
-    {
-      "blueprint": "agent",
-      "method": "GET",
-      "path_template": "/api/v1/agents/<path:agent_id>"
-    },
-    {
-      "blueprint": "agent",
-      "method": "GET",
-      "path_template": "/api/v1/agents/<path:agent_id>/check-deletion"
-    },
-    {
-      "blueprint": "agent",
-      "method": "GET",
-      "path_template": "/api/v1/agents/<path:agent_id>/experiments"
-    },
-    {
-      "blueprint": "agent",
-      "method": "GET",
-      "path_template": "/api/v1/agents/<path:agent_id>/export"
-    },
-    {
-      "blueprint": "agent",
-      "method": "GET",
-      "path_template": "/api/v1/agents/<path:agent_id>/model-parameters"
-    },
-    {
-      "blueprint": "agent",
-      "method": "GET",
-      "path_template": "/api/v1/agents/admin/stats"
-    },
-    {
-      "blueprint": "agent",
-      "method": "GET",
-      "path_template": "/api/v1/agents/agent-types"
-    },
-    {
-      "blueprint": "agent",
-      "method": "GET",
-      "path_template": "/api/v1/agents/optimization-summaries"
-    },
-    {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1/analytics/dashboards/evaluator-quality"
-    },
-    {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1/analytics/dashboards/observability-summary"
-    },
-    {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1/analytics/dashboards/optimization-overview"
-    },
-    {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1/analytics/dashboards/project-usage"
-    },
-    {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1/analytics/distributions/measures/<string:measure_key>"
-    },
-    {
-      "blueprint": "example_scoring",
-      "method": "GET",
-      "path_template": "/api/v1/analytics/example-scoring/<experiment_run_id>/curation-advice"
-    },
-    {
-      "blueprint": "example_scoring",
-      "method": "GET",
-      "path_template": "/api/v1/analytics/example-scoring/<experiment_run_id>/dataset-quality"
-    },
-    {
-      "blueprint": "example_scoring",
-      "method": "GET",
-      "path_template": "/api/v1/analytics/example-scoring/<experiment_run_id>/scores"
-    },
-    {
-      "blueprint": "example_scoring",
-      "method": "GET",
-      "path_template": "/api/v1/analytics/example-scoring/<experiment_run_id>/summary"
-    },
-    {
-      "blueprint": "example_scoring",
-      "method": "GET",
-      "path_template": "/api/v1/analytics/example-scoring/jobs/<job_id>"
-    },
-    {
-      "blueprint": "next_steps",
-      "method": "GET",
-      "path_template": "/api/v1/analytics/experiments/<experiment_run_id>/next-steps"
-    },
-    {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1/analytics/export-jobs"
-    },
-    {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1/analytics/export-jobs/<string:job_id>"
-    },
-    {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1/analytics/exports/fine-tuning.manifest"
-    },
-    {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1/analytics/pricing-catalog"
-    },
-    {
-      "blueprint": "analytics_runs",
-      "method": "GET",
-      "path_template": "/api/v1/analytics/runs/<string:run_id>/provenance"
-    },
-    {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1/analytics/summary"
-    },
-    {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1/analytics/trends/run-volume"
     },
     {
       "blueprint": "audit",
@@ -404,16 +179,6 @@
       "blueprint": "audit",
       "method": "GET",
       "path_template": "/api/v1/audit/retention-policies"
-    },
-    {
-      "blueprint": "audit",
-      "method": "GET",
-      "path_template": "/api/v1/audit/security/incidents"
-    },
-    {
-      "blueprint": "audit",
-      "method": "GET",
-      "path_template": "/api/v1/audit/soc2/security-incidents"
     },
     {
       "blueprint": "audit",
@@ -463,27 +228,7 @@
     {
       "blueprint": "best_configs",
       "method": "GET",
-      "path_template": "/api/v1/best-configs"
-    },
-    {
-      "blueprint": "best_configs",
-      "method": "GET",
       "path_template": "/api/v1/best-configs/<config_id>"
-    },
-    {
-      "blueprint": "best_configs",
-      "method": "GET",
-      "path_template": "/api/v1/best-configs/<config_id>/versions"
-    },
-    {
-      "blueprint": "best_configs",
-      "method": "GET",
-      "path_template": "/api/v1/best-configs/agent-heads/<path:agent_id>"
-    },
-    {
-      "blueprint": "billing",
-      "method": "GET",
-      "path_template": "/api/v1/billing/dead-letter-events"
     },
     {
       "blueprint": "billing",
@@ -514,31 +259,6 @@
       "blueprint": "billing",
       "method": "GET",
       "path_template": "/api/v1/billing/subscription"
-    },
-    {
-      "blueprint": "subscription_billing",
-      "method": "GET",
-      "path_template": "/api/v1/billing/subscription/catalog"
-    },
-    {
-      "blueprint": "subscription_billing",
-      "method": "GET",
-      "path_template": "/api/v1/billing/subscription/current"
-    },
-    {
-      "blueprint": "subscription_billing",
-      "method": "GET",
-      "path_template": "/api/v1/billing/subscription/entitlements"
-    },
-    {
-      "blueprint": "subscription_billing",
-      "method": "GET",
-      "path_template": "/api/v1/billing/subscription/usage-buckets"
-    },
-    {
-      "blueprint": "subscription_billing",
-      "method": "GET",
-      "path_template": "/api/v1/billing/subscription/usage-periods/<period_id>"
     },
     {
       "blueprint": "billing",
@@ -586,31 +306,6 @@
       "path_template": "/api/v1/certification/process-records/<build_session_row_id>"
     },
     {
-      "blueprint": "configuration_run",
-      "method": "GET",
-      "path_template": "/api/v1/configuration-runs/<config_run_id>"
-    },
-    {
-      "blueprint": "configuration_run",
-      "method": "GET",
-      "path_template": "/api/v1/configuration-runs/runs/<experiment_run_id>/configurations"
-    },
-    {
-      "blueprint": "coordination",
-      "method": "GET",
-      "path_template": "/api/v1/coordination/entities/<entity_type>"
-    },
-    {
-      "blueprint": "coordination",
-      "method": "GET",
-      "path_template": "/api/v1/coordination/entities/<entity_type>/<entity_id>"
-    },
-    {
-      "blueprint": "coordination",
-      "method": "GET",
-      "path_template": "/api/v1/coordination/entities/types"
-    },
-    {
       "blueprint": "coordination",
       "method": "GET",
       "path_template": "/api/v1/coordination/health"
@@ -618,102 +313,7 @@
     {
       "blueprint": "costs",
       "method": "GET",
-      "path_template": "/api/v1/costs/alerts"
-    },
-    {
-      "blueprint": "costs",
-      "method": "GET",
-      "path_template": "/api/v1/costs/analytics/<benchmark_id>"
-    },
-    {
-      "blueprint": "costs",
-      "method": "GET",
-      "path_template": "/api/v1/costs/budget"
-    },
-    {
-      "blueprint": "costs",
-      "method": "GET",
-      "path_template": "/api/v1/costs/budget/<budget_id>"
-    },
-    {
-      "blueprint": "costs",
-      "method": "GET",
-      "path_template": "/api/v1/costs/budget/check"
-    },
-    {
-      "blueprint": "costs",
-      "method": "GET",
-      "path_template": "/api/v1/costs/stats"
-    },
-    {
-      "blueprint": "costs",
-      "method": "GET",
-      "path_template": "/api/v1/costs/usage"
-    },
-    {
-      "blueprint": "costs",
-      "method": "GET",
-      "path_template": "/api/v1/costs/usage/user/<user_id>"
-    },
-    {
-      "blueprint": "costs",
-      "method": "GET",
       "path_template": "/api/v1/costs/users"
-    },
-    {
-      "blueprint": "dashboard",
-      "method": "GET",
-      "path_template": "/api/v1/dashboard/bootstrap"
-    },
-    {
-      "blueprint": "dataset",
-      "method": "GET",
-      "path_template": "/api/v1/datasets"
-    },
-    {
-      "blueprint": "dataset_version",
-      "method": "GET",
-      "path_template": "/api/v1/datasets/<dataset_id>/versions"
-    },
-    {
-      "blueprint": "dataset_version",
-      "method": "GET",
-      "path_template": "/api/v1/datasets/<dataset_id>/versions/<version_id>"
-    },
-    {
-      "blueprint": "dataset_version",
-      "method": "GET",
-      "path_template": "/api/v1/datasets/<dataset_id>/versions/<version_id>/content-identity"
-    },
-    {
-      "blueprint": "dataset_version",
-      "method": "GET",
-      "path_template": "/api/v1/datasets/<dataset_id>/versions/<version_id>/snapshot"
-    },
-    {
-      "blueprint": "dataset",
-      "method": "GET",
-      "path_template": "/api/v1/datasets/<string:dataset_id>"
-    },
-    {
-      "blueprint": "dataset",
-      "method": "GET",
-      "path_template": "/api/v1/datasets/<string:dataset_id>/files"
-    },
-    {
-      "blueprint": "dataset",
-      "method": "GET",
-      "path_template": "/api/v1/datasets/generation-sessions/<string:session_id>/status"
-    },
-    {
-      "blueprint": "dataset_version",
-      "method": "GET",
-      "path_template": "/api/v1/datasets/versions/by-root/<root>"
-    },
-    {
-      "blueprint": "demo",
-      "method": "GET",
-      "path_template": "/api/v1/demo/basic"
     },
     {
       "blueprint": "director",
@@ -741,89 +341,9 @@
       "path_template": "/api/v1/example-sets/<string:set_id>/examples"
     },
     {
-      "blueprint": "expense",
-      "method": "GET",
-      "path_template": "/api/v1/expenses/alerts"
-    },
-    {
-      "blueprint": "expense",
-      "method": "GET",
-      "path_template": "/api/v1/expenses/budgets"
-    },
-    {
-      "blueprint": "expense",
-      "method": "GET",
-      "path_template": "/api/v1/expenses/statistics"
-    },
-    {
-      "blueprint": "expense",
-      "method": "GET",
-      "path_template": "/api/v1/expenses/tracking"
-    },
-    {
-      "blueprint": "experiment_group",
-      "method": "GET",
-      "path_template": "/api/v1/experiment-groups"
-    },
-    {
-      "blueprint": "experiment_group",
-      "method": "GET",
-      "path_template": "/api/v1/experiment-groups/<group_id>"
-    },
-    {
-      "blueprint": "experiment_group",
-      "method": "GET",
-      "path_template": "/api/v1/experiment-groups/<group_id>/configuration-runs"
-    },
-    {
-      "blueprint": "experiment_run",
-      "method": "GET",
-      "path_template": "/api/v1/experiment-runs/runs/<run_id>/configurations"
-    },
-    {
-      "blueprint": "experiment_run",
-      "method": "GET",
-      "path_template": "/api/v1/experiment-runs/runs/<run_id>/configurations/<configuration_run_id>"
-    },
-    {
-      "blueprint": "experiment_run",
-      "method": "GET",
-      "path_template": "/api/v1/experiment-runs/runs/<run_id>/configurations/<configuration_run_id>/status"
-    },
-    {
-      "blueprint": "experiment",
-      "method": "GET",
-      "path_template": "/api/v1/experiments/<experiment_id>/export"
-    },
-    {
-      "blueprint": "experiment",
-      "method": "GET",
-      "path_template": "/api/v1/experiments/admin/stats"
-    },
-    {
       "blueprint": "report",
       "method": "GET",
       "path_template": "/api/v1/features/report-module-status"
-    },
-    {
-      "blueprint": "harness",
-      "method": "GET",
-      "path_template": "/api/v1/harness/sessions"
-    },
-    {
-      "blueprint": "harness",
-      "method": "GET",
-      "path_template": "/api/v1/harness/sessions/<session_id>"
-    },
-    {
-      "blueprint": "hybrid",
-      "method": "GET",
-      "path_template": "/api/v1/hybrid/optimizer/<session_id>/next"
-    },
-    {
-      "blueprint": "hybrid",
-      "method": "GET",
-      "path_template": "/api/v1/hybrid/sessions/<session_id>/status"
     },
     {
       "blueprint": "api_keys",
@@ -853,11 +373,6 @@
     {
       "blueprint": "api_keys",
       "method": "GET",
-      "path_template": "/api/v1/keys/accessible-resources"
-    },
-    {
-      "blueprint": "api_keys",
-      "method": "GET",
       "path_template": "/api/v1/keys/admin/all"
     },
     {
@@ -869,21 +384,6 @@
       "blueprint": "api_keys",
       "method": "GET",
       "path_template": "/api/v1/keys/notifications"
-    },
-    {
-      "blueprint": "measure",
-      "method": "GET",
-      "path_template": "/api/v1/measures"
-    },
-    {
-      "blueprint": "measure",
-      "method": "GET",
-      "path_template": "/api/v1/measures/<string:measure_id>"
-    },
-    {
-      "blueprint": "mfa",
-      "method": "GET",
-      "path_template": "/api/v1/mfa/backup-codes"
     },
     {
       "blueprint": "mfa",
@@ -906,74 +406,9 @@
       "path_template": "/api/v1/models/<model_id>"
     },
     {
-      "blueprint": "model",
-      "method": "GET",
-      "path_template": "/api/v1/models/providers"
-    },
-    {
-      "blueprint": "model",
-      "method": "GET",
-      "path_template": "/api/v1/models/types"
-    },
-    {
-      "blueprint": "monitoring",
-      "method": "GET",
-      "path_template": "/api/v1/monitoring/security/<path:path>"
-    },
-    {
-      "blueprint": "monitoring",
-      "method": "GET",
-      "path_template": "/api/v1/monitoring/security/alerts"
-    },
-    {
-      "blueprint": "monitoring",
-      "method": "GET",
-      "path_template": "/api/v1/monitoring/security/audit-trail"
-    },
-    {
-      "blueprint": "monitoring",
-      "method": "GET",
-      "path_template": "/api/v1/monitoring/security/failed-logins"
-    },
-    {
-      "blueprint": "monitoring",
-      "method": "GET",
-      "path_template": "/api/v1/monitoring/security/health"
-    },
-    {
-      "blueprint": "monitoring",
-      "method": "GET",
-      "path_template": "/api/v1/monitoring/security/metrics"
-    },
-    {
-      "blueprint": "monitoring",
-      "method": "GET",
-      "path_template": "/api/v1/monitoring/security/overview"
-    },
-    {
-      "blueprint": "monitoring",
-      "method": "GET",
-      "path_template": "/api/v1/monitoring/security/rate-limits"
-    },
-    {
-      "blueprint": "monitoring",
-      "method": "GET",
-      "path_template": "/api/v1/monitoring/security/score"
-    },
-    {
-      "blueprint": "monitoring",
-      "method": "GET",
-      "path_template": "/api/v1/monitoring/security/suspicious-activity"
-    },
-    {
       "blueprint": "optimization_comparison",
       "method": "GET",
       "path_template": "/api/v1/optimization-comparisons/<comparison_id>"
-    },
-    {
-      "blueprint": "optimization_comparison",
-      "method": "GET",
-      "path_template": "/api/v1/optimization-comparisons/<comparison_id>/export"
     },
     {
       "blueprint": "optimization_prior",
@@ -981,34 +416,94 @@
       "path_template": "/api/v1/optimization/recommendations"
     },
     {
-      "blueprint": "planner",
-      "method": "GET",
-      "path_template": "/api/v1/planner/drafts"
-    },
-    {
-      "blueprint": "planner",
-      "method": "GET",
-      "path_template": "/api/v1/planner/drafts/<draft_id>"
-    },
-    {
-      "blueprint": "planner",
-      "method": "GET",
-      "path_template": "/api/v1/planner/drafts/<draft_id>/sections/<section>"
-    },
-    {
-      "blueprint": "planner",
-      "method": "GET",
-      "path_template": "/api/v1/planner/example-drafts"
-    },
-    {
-      "blueprint": "planner",
-      "method": "GET",
-      "path_template": "/api/v1/planner/status/<draft_id>"
-    },
-    {
       "blueprint": "platform_stats",
       "method": "GET",
       "path_template": "/api/v1/platform-stats"
+    },
+    {
+      "blueprint": "project_agent_lifecycle",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/agent-lifecycle/agent-revisions/<string:agent_revision_ref>/record"
+    },
+    {
+      "blueprint": "agent_project",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/agents"
+    },
+    {
+      "blueprint": "agent_project",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/agents/<path:agent_ref>"
+    },
+    {
+      "blueprint": "analytics_project",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/analytics/export-jobs"
+    },
+    {
+      "blueprint": "analytics_project",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/analytics/export-jobs/<string:job_id>"
+    },
+    {
+      "blueprint": "analytics_project",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/analytics/pricing-catalog"
+    },
+    {
+      "blueprint": "analytics_project",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/analytics/runs/<string:run_id>/correlations"
+    },
+    {
+      "blueprint": "analytics_project",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/analytics/runs/<string:run_id>/evaluator-quality"
+    },
+    {
+      "blueprint": "analytics_project",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/analytics/runs/<string:run_id>/example-insights"
+    },
+    {
+      "blueprint": "analytics_project",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/analytics/runs/<string:run_id>/leaderboard"
+    },
+    {
+      "blueprint": "analytics_project",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/analytics/runs/<string:run_id>/parameter-insights"
+    },
+    {
+      "blueprint": "analytics_project",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/analytics/runs/<string:run_id>/pareto"
+    },
+    {
+      "blueprint": "analytics_project",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/analytics/runs/<string:run_id>/provenance"
+    },
+    {
+      "blueprint": "analytics_project",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/analytics/runs/<string:run_id>/reference-review"
+    },
+    {
+      "blueprint": "analytics_project",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/analytics/summary"
+    },
+    {
+      "blueprint": "best_config_project",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/best-configs"
+    },
+    {
+      "blueprint": "best_config_project",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/best-configs/<config_id>/versions"
     },
     {
       "blueprint": "compliance_attestations",
@@ -1016,34 +511,169 @@
       "path_template": "/api/v1/projects/<string:project_id>/compliance-attester-grants"
     },
     {
+      "blueprint": "configuration_run",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/configuration-runs/<configuration_run_ref>"
+    },
+    {
+      "blueprint": "project_datasets",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/datasets"
+    },
+    {
+      "blueprint": "dataset_version",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/datasets/<dataset_id>/versions"
+    },
+    {
+      "blueprint": "dataset_version",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/datasets/<dataset_id>/versions/<version_id>"
+    },
+    {
+      "blueprint": "dataset_version",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/datasets/<dataset_id>/versions/<version_id>/content-identity"
+    },
+    {
+      "blueprint": "dataset_version",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/datasets/<dataset_id>/versions/<version_id>/snapshot"
+    },
+    {
+      "blueprint": "project_datasets",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/datasets/<string:dataset_id>"
+    },
+    {
       "blueprint": "project_datasets",
       "method": "GET",
       "path_template": "/api/v1/projects/<string:project_id>/datasets/<string:dataset_id>/examples"
     },
     {
-      "blueprint": "project_experiment_runs",
+      "blueprint": "project_datasets",
       "method": "GET",
-      "path_template": "/api/v1/projects/<string:project_id>/experiment-runs/<string:experiment_id>/runs"
+      "path_template": "/api/v1/projects/<string:project_id>/datasets/<string:dataset_id>/files"
+    },
+    {
+      "blueprint": "evaluation_system_reviewer_grants",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/evaluation-system-reviewer-grants"
+    },
+    {
+      "blueprint": "evaluation_system_reviewer_grants",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/evaluation-system-reviewer-grants/me"
+    },
+    {
+      "blueprint": "evaluation_system_validations",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/evaluation-system-validations"
+    },
+    {
+      "blueprint": "evaluation_system_validations",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/evaluation-system-validations/<validation_id>"
+    },
+    {
+      "blueprint": "project_evaluation",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/evaluators/<string:evaluator_id>"
+    },
+    {
+      "blueprint": "project_evaluation",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/evaluators/<string:evaluator_id>/versions"
+    },
+    {
+      "blueprint": "project_evaluation",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/evaluators/<string:evaluator_id>/versions/<string:version_id>"
+    },
+    {
+      "blueprint": "example_scoring",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/example-scoring/<experiment_run_id>/dataset-quality"
+    },
+    {
+      "blueprint": "example_scoring",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/example-scoring/<experiment_run_id>/scores"
+    },
+    {
+      "blueprint": "example_scoring",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/example-scoring/<experiment_run_id>/summary"
+    },
+    {
+      "blueprint": "experiment_group",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/experiment-groups"
+    },
+    {
+      "blueprint": "experiment_group",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/experiment-groups/<string:group_ref>"
+    },
+    {
+      "blueprint": "experiment_group",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/experiment-groups/<string:group_ref>/configuration-runs"
     },
     {
       "blueprint": "project_experiment_runs",
       "method": "GET",
-      "path_template": "/api/v1/projects/<string:project_id>/experiment-runs/runs/<string:run_id>"
+      "path_template": "/api/v1/projects/<string:project_id>/experiment-runs"
     },
     {
       "blueprint": "project_experiment_runs",
       "method": "GET",
-      "path_template": "/api/v1/projects/<string:project_id>/experiment-runs/runs/<string:run_id>/results"
+      "path_template": "/api/v1/projects/<string:project_id>/experiment-runs/<experiment_run_ref>/results"
     },
     {
-      "blueprint": "project_experiment_runs",
+      "blueprint": "experiment_run_report",
       "method": "GET",
-      "path_template": "/api/v1/projects/<string:project_id>/experiment-runs/runs/<string:run_id>/status"
+      "path_template": "/api/v1/projects/<string:project_id>/experiment-runs/<string:experiment_run_ref>/decision-payload"
     },
     {
-      "blueprint": "project_experiment_runs",
+      "blueprint": "harness",
       "method": "GET",
-      "path_template": "/api/v1/projects/<string:project_id>/experiment-runs/runs/<string:run_id>/traces"
+      "path_template": "/api/v1/projects/<string:project_id>/harness/sessions/<session_id>"
+    },
+    {
+      "blueprint": "project_measures",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/measures"
+    },
+    {
+      "blueprint": "project_measures",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/measures/<string:measure_id>"
+    },
+    {
+      "blueprint": "prompt_management",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/prompts"
+    },
+    {
+      "blueprint": "prompt_management",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/prompts/<string:prompt_ref>"
+    },
+    {
+      "blueprint": "prompt_management",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/prompts/<string:prompt_ref>/analytics"
+    },
+    {
+      "blueprint": "prompt_management",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/prompts/<string:prompt_ref>/versions/<int:version>"
+    },
+    {
+      "blueprint": "search_api",
+      "method": "GET",
+      "path_template": "/api/v1/projects/<string:project_id>/search"
     },
     {
       "blueprint": "rate_limits_v1_compat",
@@ -1061,16 +691,6 @@
       "path_template": "/api/v1/retrieval-configs/<string:config_id>"
     },
     {
-      "blueprint": "search_api",
-      "method": "GET",
-      "path_template": "/api/v1/search"
-    },
-    {
-      "blueprint": "security",
-      "method": "GET",
-      "path_template": "/api/v1/security/events"
-    },
-    {
       "blueprint": "traigent_session",
       "method": "GET",
       "path_template": "/api/v1/sessions"
@@ -1084,31 +704,6 @@
       "blueprint": "traigent_session",
       "method": "GET",
       "path_template": "/api/v1/sessions/<session_id>/identity-binding"
-    },
-    {
-      "blueprint": "trace",
-      "method": "GET",
-      "path_template": "/api/v1/traces/<trace_id>"
-    },
-    {
-      "blueprint": "trace",
-      "method": "GET",
-      "path_template": "/api/v1/traces/experiments/<experiment_id>/graphs"
-    },
-    {
-      "blueprint": "trace",
-      "method": "GET",
-      "path_template": "/api/v1/traces/graphs/<graph_id>"
-    },
-    {
-      "blueprint": "trial",
-      "method": "GET",
-      "path_template": "/api/v1/trials/<trial_id>"
-    },
-    {
-      "blueprint": "trial",
-      "method": "GET",
-      "path_template": "/api/v1/trials/runs/<experiment_run_id>/configurations"
     },
     {
       "blueprint": "enterprise_admin",
@@ -1131,206 +726,6 @@
       "path_template": "/api/v1beta/admin/tenants/<string:tenant_id>/sso"
     },
     {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1beta/analytics/dashboards/evaluator-quality"
-    },
-    {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1beta/analytics/dashboards/observability-summary"
-    },
-    {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1beta/analytics/dashboards/optimization-overview"
-    },
-    {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1beta/analytics/dashboards/project-usage"
-    },
-    {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1beta/analytics/pricing-catalog"
-    },
-    {
-      "blueprint": "analytics_runs",
-      "method": "GET",
-      "path_template": "/api/v1beta/analytics/runs/<string:run_id>/correlations"
-    },
-    {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1beta/analytics/runs/<string:run_id>/decision-payload"
-    },
-    {
-      "blueprint": "analytics_runs",
-      "method": "GET",
-      "path_template": "/api/v1beta/analytics/runs/<string:run_id>/evaluator-quality"
-    },
-    {
-      "blueprint": "analytics_runs",
-      "method": "GET",
-      "path_template": "/api/v1beta/analytics/runs/<string:run_id>/example-insights"
-    },
-    {
-      "blueprint": "analytics_runs",
-      "method": "GET",
-      "path_template": "/api/v1beta/analytics/runs/<string:run_id>/leaderboard"
-    },
-    {
-      "blueprint": "analytics_runs",
-      "method": "GET",
-      "path_template": "/api/v1beta/analytics/runs/<string:run_id>/parameter-insights"
-    },
-    {
-      "blueprint": "analytics_runs",
-      "method": "GET",
-      "path_template": "/api/v1beta/analytics/runs/<string:run_id>/pareto"
-    },
-    {
-      "blueprint": "analytics_runs",
-      "method": "GET",
-      "path_template": "/api/v1beta/analytics/runs/<string:run_id>/provenance"
-    },
-    {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1beta/analytics/runs/<string:run_id>/report"
-    },
-    {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1beta/analytics/summary"
-    },
-    {
-      "blueprint": "annotation_queues",
-      "method": "GET",
-      "path_template": "/api/v1beta/annotation-queues"
-    },
-    {
-      "blueprint": "annotation_queues",
-      "method": "GET",
-      "path_template": "/api/v1beta/annotation-queues/<string:queue_id>"
-    },
-    {
-      "blueprint": "annotation_queues",
-      "method": "GET",
-      "path_template": "/api/v1beta/annotation-queues/<string:queue_id>/items"
-    },
-    {
-      "blueprint": "annotation_queues",
-      "method": "GET",
-      "path_template": "/api/v1beta/annotation-queues/<string:queue_id>/next"
-    },
-    {
-      "blueprint": "core_exports",
-      "method": "GET",
-      "path_template": "/api/v1beta/core-exports/fine-tuning.jsonl"
-    },
-    {
-      "blueprint": "core_metrics",
-      "method": "GET",
-      "path_template": "/api/v1beta/core-metrics/experiments/<string:experiment_id>/trend"
-    },
-    {
-      "blueprint": "core_metrics",
-      "method": "GET",
-      "path_template": "/api/v1beta/core-metrics/overview"
-    },
-    {
-      "blueprint": "evaluation_ops",
-      "method": "GET",
-      "path_template": "/api/v1beta/evaluators/<string:evaluator_id>/versions"
-    },
-    {
-      "blueprint": "evaluation_ops",
-      "method": "GET",
-      "path_template": "/api/v1beta/evaluators/<string:evaluator_id>/versions/<version_id>"
-    },
-    {
-      "blueprint": "observability",
-      "method": "GET",
-      "path_template": "/api/v1beta/observability/analysis/insights"
-    },
-    {
-      "blueprint": "observability",
-      "method": "GET",
-      "path_template": "/api/v1beta/observability/analysis/tools"
-    },
-    {
-      "blueprint": "observability",
-      "method": "GET",
-      "path_template": "/api/v1beta/observability/issues"
-    },
-    {
-      "blueprint": "observability",
-      "method": "GET",
-      "path_template": "/api/v1beta/observability/issues/<issue_id>"
-    },
-    {
-      "blueprint": "observability",
-      "method": "GET",
-      "path_template": "/api/v1beta/observability/observations/<observation_id>/score-summary"
-    },
-    {
-      "blueprint": "observability",
-      "method": "GET",
-      "path_template": "/api/v1beta/observability/sessions/<session_id>/stream"
-    },
-    {
-      "blueprint": "observability",
-      "method": "GET",
-      "path_template": "/api/v1beta/observability/sessions/stream"
-    },
-    {
-      "blueprint": "observability",
-      "method": "GET",
-      "path_template": "/api/v1beta/observability/traces/<trace_id>/analysis"
-    },
-    {
-      "blueprint": "observability",
-      "method": "GET",
-      "path_template": "/api/v1beta/observability/traces/<trace_id>/lineage"
-    },
-    {
-      "blueprint": "observability",
-      "method": "GET",
-      "path_template": "/api/v1beta/observability/traces/<trace_id>/projection"
-    },
-    {
-      "blueprint": "observability",
-      "method": "GET",
-      "path_template": "/api/v1beta/observability/traces/<trace_id>/score-summary"
-    },
-    {
-      "blueprint": "observability",
-      "method": "GET",
-      "path_template": "/api/v1beta/observability/traces/<trace_id>/stream"
-    },
-    {
-      "blueprint": "observability",
-      "method": "GET",
-      "path_template": "/api/v1beta/observability/traces/stream"
-    },
-    {
-      "blueprint": "observability",
-      "method": "GET",
-      "path_template": "/api/v1beta/observability/users/<user_id>"
-    },
-    {
-      "blueprint": "observability",
-      "method": "GET",
-      "path_template": "/api/v1beta/observability/variants"
-    },
-    {
-      "blueprint": "observability",
-      "method": "GET",
-      "path_template": "/api/v1beta/observability/variants/<variant_id>"
-    },
-    {
       "blueprint": "projects",
       "method": "GET",
       "path_template": "/api/v1beta/projects"
@@ -1339,176 +734,6 @@
       "blueprint": "projects",
       "method": "GET",
       "path_template": "/api/v1beta/projects/<string:project_id>"
-    },
-    {
-      "blueprint": "agent_lifecycle",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/agent-lifecycle/agent-revisions/<string:agent_revision_ref>/record"
-    },
-    {
-      "blueprint": "agent_readiness",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/agent-readiness"
-    },
-    {
-      "blueprint": "agent_readiness",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/agent-readiness/<path:agent_id>"
-    },
-    {
-      "blueprint": "agent_readiness",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/agent-readiness/fleet-posture"
-    },
-    {
-      "blueprint": "agent",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/agents"
-    },
-    {
-      "blueprint": "agent",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/agents/<path:agent_id>"
-    },
-    {
-      "blueprint": "agent",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/agents/<path:agent_id>/check-deletion"
-    },
-    {
-      "blueprint": "agent",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/agents/<path:agent_id>/experiments"
-    },
-    {
-      "blueprint": "agent",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/agents/<path:agent_id>/export"
-    },
-    {
-      "blueprint": "agent",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/agents/<path:agent_id>/model-parameters"
-    },
-    {
-      "blueprint": "agent",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/agents/admin/stats"
-    },
-    {
-      "blueprint": "agent",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/agents/agent-types"
-    },
-    {
-      "blueprint": "agent",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/agents/optimization-summaries"
-    },
-    {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/analytics/dashboards/evaluator-quality"
-    },
-    {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/analytics/dashboards/observability-summary"
-    },
-    {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/analytics/dashboards/optimization-overview"
-    },
-    {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/analytics/dashboards/project-usage"
-    },
-    {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/analytics/distributions/measures/<string:measure_key>"
-    },
-    {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/analytics/export-jobs"
-    },
-    {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/analytics/export-jobs/<string:job_id>"
-    },
-    {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/analytics/exports/fine-tuning.manifest"
-    },
-    {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/analytics/pricing-catalog"
-    },
-    {
-      "blueprint": "analytics_runs",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/analytics/runs/<string:run_id>/correlations"
-    },
-    {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/analytics/runs/<string:run_id>/decision-payload"
-    },
-    {
-      "blueprint": "analytics_runs",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/analytics/runs/<string:run_id>/evaluator-quality"
-    },
-    {
-      "blueprint": "analytics_runs",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/analytics/runs/<string:run_id>/example-insights"
-    },
-    {
-      "blueprint": "analytics_runs",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/analytics/runs/<string:run_id>/leaderboard"
-    },
-    {
-      "blueprint": "analytics_runs",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/analytics/runs/<string:run_id>/parameter-insights"
-    },
-    {
-      "blueprint": "analytics_runs",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/analytics/runs/<string:run_id>/pareto"
-    },
-    {
-      "blueprint": "analytics_runs",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/analytics/runs/<string:run_id>/provenance"
-    },
-    {
-      "blueprint": "project_analytics_runs",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/analytics/runs/<string:run_id>/reference-review"
-    },
-    {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/analytics/runs/<string:run_id>/report"
-    },
-    {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/analytics/summary"
-    },
-    {
-      "blueprint": "analytics",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/analytics/trends/run-volume"
     },
     {
       "blueprint": "annotation_queues",
@@ -1531,21 +756,6 @@
       "path_template": "/api/v1beta/projects/<string:project_id>/annotation-queues/<string:queue_id>/next"
     },
     {
-      "blueprint": "configuration_run",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/configuration-runs/<config_run_id>"
-    },
-    {
-      "blueprint": "configuration_run",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/configuration-runs/runs/<experiment_run_id>/configurations"
-    },
-    {
-      "blueprint": "core_exports",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/core-exports/fine-tuning.jsonl"
-    },
-    {
       "blueprint": "core_metrics",
       "method": "GET",
       "path_template": "/api/v1beta/projects/<string:project_id>/core-metrics/experiments/<string:experiment_id>/trend"
@@ -1554,26 +764,6 @@
       "blueprint": "core_metrics",
       "method": "GET",
       "path_template": "/api/v1beta/projects/<string:project_id>/core-metrics/overview"
-    },
-    {
-      "blueprint": "evaluation_system_reviewer_grants",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/evaluation-system-reviewer-grants"
-    },
-    {
-      "blueprint": "evaluation_system_reviewer_grants",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/evaluation-system-reviewer-grants/me"
-    },
-    {
-      "blueprint": "evaluation_system_validations",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/evaluation-system-validations"
-    },
-    {
-      "blueprint": "evaluation_system_validations",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/evaluation-system-validations/<validation_id>"
     },
     {
       "blueprint": "evaluation_ops",
@@ -1591,64 +781,9 @@
       "path_template": "/api/v1beta/projects/<string:project_id>/evaluators"
     },
     {
-      "blueprint": "evaluation_ops",
+      "blueprint": "project_experiment_runs_report",
       "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/evaluators/<string:evaluator_id>"
-    },
-    {
-      "blueprint": "evaluation_ops",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/evaluators/<string:evaluator_id>/versions"
-    },
-    {
-      "blueprint": "evaluation_ops",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/evaluators/<string:evaluator_id>/versions/<version_id>"
-    },
-    {
-      "blueprint": "experiment_run",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/experiment-runs/<experiment_id>/runs"
-    },
-    {
-      "blueprint": "experiment_run",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/experiment-runs/runs/<run_id>"
-    },
-    {
-      "blueprint": "experiment_run",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/experiment-runs/runs/<run_id>/configurations"
-    },
-    {
-      "blueprint": "experiment_run",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/experiment-runs/runs/<run_id>/configurations/<configuration_run_id>"
-    },
-    {
-      "blueprint": "experiment_run",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/experiment-runs/runs/<run_id>/configurations/<configuration_run_id>/status"
-    },
-    {
-      "blueprint": "report",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/experiment-runs/runs/<run_id>/report-payload"
-    },
-    {
-      "blueprint": "experiment_run",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/experiment-runs/runs/<run_id>/results"
-    },
-    {
-      "blueprint": "experiment_run",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/experiment-runs/runs/<run_id>/status"
-    },
-    {
-      "blueprint": "experiment_run",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/experiment-runs/runs/<run_id>/traces"
+      "path_template": "/api/v1beta/projects/<string:project_id>/experiment-runs/<experiment_run_ref>/report-payload"
     },
     {
       "blueprint": "experiment",
@@ -1661,29 +796,9 @@
       "path_template": "/api/v1beta/projects/<string:project_id>/experiments/<experiment_id>"
     },
     {
-      "blueprint": "experiment",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/experiments/<experiment_id>/export"
-    },
-    {
-      "blueprint": "experiment",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/experiments/admin/stats"
-    },
-    {
       "blueprint": "report",
       "method": "GET",
       "path_template": "/api/v1beta/projects/<string:project_id>/features/report-module-status"
-    },
-    {
-      "blueprint": "measure",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/measures"
-    },
-    {
-      "blueprint": "measure",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/measures/<string:measure_id>"
     },
     {
       "blueprint": "projects",
@@ -1711,6 +826,11 @@
       "path_template": "/api/v1beta/projects/<string:project_id>/observability/issues/<issue_id>"
     },
     {
+      "blueprint": "project_observability",
+      "method": "GET",
+      "path_template": "/api/v1beta/projects/<string:project_id>/observability/observations/<observation_id>/score-summary"
+    },
+    {
       "blueprint": "observability",
       "method": "GET",
       "path_template": "/api/v1beta/projects/<string:project_id>/observability/sessions"
@@ -1719,16 +839,6 @@
       "blueprint": "observability",
       "method": "GET",
       "path_template": "/api/v1beta/projects/<string:project_id>/observability/sessions/<session_id>"
-    },
-    {
-      "blueprint": "observability",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/observability/sessions/<session_id>/stream"
-    },
-    {
-      "blueprint": "observability",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/observability/sessions/stream"
     },
     {
       "blueprint": "observability",
@@ -1766,14 +876,9 @@
       "path_template": "/api/v1beta/projects/<string:project_id>/observability/traces/<trace_id>/projection"
     },
     {
-      "blueprint": "observability",
+      "blueprint": "project_observability",
       "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/observability/traces/<trace_id>/stream"
-    },
-    {
-      "blueprint": "observability",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/observability/traces/stream"
+      "path_template": "/api/v1beta/projects/<string:project_id>/observability/traces/<trace_id>/score-summary"
     },
     {
       "blueprint": "observability",
@@ -1811,51 +916,6 @@
       "path_template": "/api/v1beta/projects/<string:project_id>/planner/example-drafts"
     },
     {
-      "blueprint": "planner",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/planner/status/<draft_id>"
-    },
-    {
-      "blueprint": "projects",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/policies/export"
-    },
-    {
-      "blueprint": "projects",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/policies/rate-limits"
-    },
-    {
-      "blueprint": "projects",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/policies/retention"
-    },
-    {
-      "blueprint": "prompt_management",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/prompts"
-    },
-    {
-      "blueprint": "prompt_management",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/prompts/<path:prompt_name>"
-    },
-    {
-      "blueprint": "prompt_management",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/prompts/<path:prompt_name>/analytics"
-    },
-    {
-      "blueprint": "prompt_management",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/prompts/<path:prompt_name>/resolve"
-    },
-    {
-      "blueprint": "prompt_management",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/prompts/<path:prompt_name>/versions/<int:version>"
-    },
-    {
       "blueprint": "evaluation_ops",
       "method": "GET",
       "path_template": "/api/v1beta/projects/<string:project_id>/scores"
@@ -1864,41 +924,6 @@
       "blueprint": "evaluation_ops",
       "method": "GET",
       "path_template": "/api/v1beta/projects/<string:project_id>/scores/<string:score_id>"
-    },
-    {
-      "blueprint": "trial",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/trials/<trial_id>"
-    },
-    {
-      "blueprint": "trial",
-      "method": "GET",
-      "path_template": "/api/v1beta/projects/<string:project_id>/trials/runs/<experiment_run_id>/configurations"
-    },
-    {
-      "blueprint": "prompt_management",
-      "method": "GET",
-      "path_template": "/api/v1beta/prompts"
-    },
-    {
-      "blueprint": "prompt_management",
-      "method": "GET",
-      "path_template": "/api/v1beta/prompts/<path:prompt_name>"
-    },
-    {
-      "blueprint": "prompt_management",
-      "method": "GET",
-      "path_template": "/api/v1beta/prompts/<path:prompt_name>/analytics"
-    },
-    {
-      "blueprint": "prompt_management",
-      "method": "GET",
-      "path_template": "/api/v1beta/prompts/<path:prompt_name>/resolve"
-    },
-    {
-      "blueprint": "prompt_management",
-      "method": "GET",
-      "path_template": "/api/v1beta/prompts/<path:prompt_name>/versions/<int:version>"
     },
     {
       "blueprint": "app",
@@ -1916,41 +941,6 @@
       "path_template": "/openapi.json"
     },
     {
-      "blueprint": "prompt_management",
-      "method": "GET",
-      "path_template": "/prompts"
-    },
-    {
-      "blueprint": "prompt_management",
-      "method": "GET",
-      "path_template": "/prompts/<path:prompt_name>"
-    },
-    {
-      "blueprint": "prompt_management",
-      "method": "GET",
-      "path_template": "/prompts/<path:prompt_name>/analytics"
-    },
-    {
-      "blueprint": "prompt_management",
-      "method": "GET",
-      "path_template": "/prompts/<path:prompt_name>/resolve"
-    },
-    {
-      "blueprint": "prompt_management",
-      "method": "GET",
-      "path_template": "/prompts/<path:prompt_name>/versions/<int:version>"
-    },
-    {
-      "blueprint": "experiment_run",
-      "method": "HEAD",
-      "path_template": "/api/v1/experiment-runs/runs/<run_id>/traces"
-    },
-    {
-      "blueprint": "experiment_run",
-      "method": "HEAD",
-      "path_template": "/api/v1beta/projects/<string:project_id>/experiment-runs/runs/<run_id>/traces"
-    },
-    {
       "blueprint": "admin",
       "method": "PATCH",
       "path_template": "/api/v1/admin/access-codes/<code_id>"
@@ -1966,6 +956,16 @@
       "path_template": "/api/v1/billing/spend-policy"
     },
     {
+      "blueprint": "project_evaluation",
+      "method": "PATCH",
+      "path_template": "/api/v1/projects/<string:project_id>/evaluators/<string:evaluator_id>"
+    },
+    {
+      "blueprint": "prompt_management",
+      "method": "PATCH",
+      "path_template": "/api/v1/projects/<string:project_id>/prompts/<string:prompt_ref>/labels"
+    },
+    {
       "blueprint": "enterprise_admin",
       "method": "PATCH",
       "path_template": "/api/v1beta/admin/tenants/<string:tenant_id>"
@@ -1976,21 +976,6 @@
       "path_template": "/api/v1beta/admin/tenants/<string:tenant_id>/memberships/<string:membership_id>"
     },
     {
-      "blueprint": "annotation_queues",
-      "method": "PATCH",
-      "path_template": "/api/v1beta/annotation-queues/<string:queue_id>"
-    },
-    {
-      "blueprint": "annotation_queues",
-      "method": "PATCH",
-      "path_template": "/api/v1beta/annotation-queues/items/<string:item_id>"
-    },
-    {
-      "blueprint": "observability",
-      "method": "PATCH",
-      "path_template": "/api/v1beta/observability/issues/<issue_id>"
-    },
-    {
       "blueprint": "projects",
       "method": "PATCH",
       "path_template": "/api/v1beta/projects/<string:project_id>"
@@ -1999,16 +984,6 @@
       "blueprint": "annotation_queues",
       "method": "PATCH",
       "path_template": "/api/v1beta/projects/<string:project_id>/annotation-queues/<string:queue_id>"
-    },
-    {
-      "blueprint": "annotation_queues",
-      "method": "PATCH",
-      "path_template": "/api/v1beta/projects/<string:project_id>/annotation-queues/items/<string:item_id>"
-    },
-    {
-      "blueprint": "evaluation_ops",
-      "method": "PATCH",
-      "path_template": "/api/v1beta/projects/<string:project_id>/evaluators/<string:evaluator_id>"
     },
     {
       "blueprint": "experiment",
@@ -2031,36 +1006,6 @@
       "path_template": "/api/v1beta/projects/<string:project_id>/observability/traces/<trace_id>/collaboration"
     },
     {
-      "blueprint": "projects",
-      "method": "PATCH",
-      "path_template": "/api/v1beta/projects/<string:project_id>/policies/export"
-    },
-    {
-      "blueprint": "projects",
-      "method": "PATCH",
-      "path_template": "/api/v1beta/projects/<string:project_id>/policies/rate-limits"
-    },
-    {
-      "blueprint": "projects",
-      "method": "PATCH",
-      "path_template": "/api/v1beta/projects/<string:project_id>/policies/retention"
-    },
-    {
-      "blueprint": "prompt_management",
-      "method": "PATCH",
-      "path_template": "/api/v1beta/projects/<string:project_id>/prompts/<path:prompt_name>/labels"
-    },
-    {
-      "blueprint": "prompt_management",
-      "method": "PATCH",
-      "path_template": "/api/v1beta/prompts/<path:prompt_name>/labels"
-    },
-    {
-      "blueprint": "prompt_management",
-      "method": "PATCH",
-      "path_template": "/prompts/<path:prompt_name>/labels"
-    },
-    {
       "blueprint": "faro",
       "method": "POST",
       "path_template": "/api/faro/collect"
@@ -2069,11 +1014,6 @@
       "blueprint": "otel",
       "method": "POST",
       "path_template": "/api/otel/v1/traces"
-    },
-    {
-      "blueprint": "rate_limits_compat",
-      "method": "POST",
-      "path_template": "/api/rate-limits/check"
     },
     {
       "blueprint": "admin",
@@ -2088,97 +1028,12 @@
     {
       "blueprint": "admin",
       "method": "POST",
-      "path_template": "/api/v1/admin/users/<user_id>/activate"
-    },
-    {
-      "blueprint": "admin",
-      "method": "POST",
-      "path_template": "/api/v1/admin/users/<user_id>/deactivate"
-    },
-    {
-      "blueprint": "admin",
-      "method": "POST",
-      "path_template": "/api/v1/admin/users/<user_id>/demote"
-    },
-    {
-      "blueprint": "admin",
-      "method": "POST",
-      "path_template": "/api/v1/admin/users/<user_id>/promote"
-    },
-    {
-      "blueprint": "admin",
-      "method": "POST",
       "path_template": "/api/v1/admin/users/<user_id>/send-password-reset"
-    },
-    {
-      "blueprint": "agent",
-      "method": "POST",
-      "path_template": "/api/v1/agents"
-    },
-    {
-      "blueprint": "agent",
-      "method": "POST",
-      "path_template": "/api/v1/agents/<path:agent_id>/archive"
-    },
-    {
-      "blueprint": "agent",
-      "method": "POST",
-      "path_template": "/api/v1/agents/<path:agent_id>/example-sets"
-    },
-    {
-      "blueprint": "agent",
-      "method": "POST",
-      "path_template": "/api/v1/agents/<path:agent_id>/model-parameters"
-    },
-    {
-      "blueprint": "agent",
-      "method": "POST",
-      "path_template": "/api/v1/agents/<path:agent_id>/retrieval-configs"
-    },
-    {
-      "blueprint": "agent",
-      "method": "POST",
-      "path_template": "/api/v1/agents/<path:agent_id>/unarchive"
-    },
-    {
-      "blueprint": "agent",
-      "method": "POST",
-      "path_template": "/api/v1/agents/import"
-    },
-    {
-      "blueprint": "example_scoring",
-      "method": "POST",
-      "path_template": "/api/v1/analytics/example-scoring/<experiment_run_id>/compute"
-    },
-    {
-      "blueprint": "example_scoring",
-      "method": "POST",
-      "path_template": "/api/v1/analytics/example-scoring/<experiment_run_id>/features"
-    },
-    {
-      "blueprint": "next_steps",
-      "method": "POST",
-      "path_template": "/api/v1/analytics/experiments/<experiment_run_id>/fit-irt"
-    },
-    {
-      "blueprint": "next_steps",
-      "method": "POST",
-      "path_template": "/api/v1/analytics/experiments/<experiment_run_id>/next-steps/<decision_id>/receipt"
     },
     {
       "blueprint": "audit",
       "method": "POST",
       "path_template": "/api/v1/audit/logs/export"
-    },
-    {
-      "blueprint": "audit",
-      "method": "POST",
-      "path_template": "/api/v1/audit/security/incidents/<incident_id>/resolve"
-    },
-    {
-      "blueprint": "audit",
-      "method": "POST",
-      "path_template": "/api/v1/audit/soc2/security-incidents/<incident_id>/resolve"
     },
     {
       "blueprint": "auth",
@@ -2246,19 +1101,9 @@
       "path_template": "/api/v1/best-configs"
     },
     {
-      "blueprint": "best_configs",
-      "method": "POST",
-      "path_template": "/api/v1/best-configs/<config_id>/rollback"
-    },
-    {
       "blueprint": "billing",
       "method": "POST",
       "path_template": "/api/v1/billing/checkout"
-    },
-    {
-      "blueprint": "billing",
-      "method": "POST",
-      "path_template": "/api/v1/billing/dead-letter-events/<int:billing_event_id>/reprocess"
     },
     {
       "blueprint": "marketplace",
@@ -2283,11 +1128,6 @@
     {
       "blueprint": "billing",
       "method": "POST",
-      "path_template": "/api/v1/billing/quota-maintenance/cleanup"
-    },
-    {
-      "blueprint": "billing",
-      "method": "POST",
       "path_template": "/api/v1/billing/spend-approvals"
     },
     {
@@ -2304,16 +1144,6 @@
       "blueprint": "billing",
       "method": "POST",
       "path_template": "/api/v1/billing/subscription/cancel"
-    },
-    {
-      "blueprint": "subscription_billing",
-      "method": "POST",
-      "path_template": "/api/v1/billing/subscription/spend-alerts"
-    },
-    {
-      "blueprint": "billing",
-      "method": "POST",
-      "path_template": "/api/v1/billing/wallet/admin-adjustments"
     },
     {
       "blueprint": "billing",
@@ -2336,26 +1166,6 @@
       "path_template": "/api/v1/certification/process-records/<build_session_row_id>/finalize"
     },
     {
-      "blueprint": "certification_process_record",
-      "method": "POST",
-      "path_template": "/api/v1/certification/process-records/verify"
-    },
-    {
-      "blueprint": "client_logs",
-      "method": "POST",
-      "path_template": "/api/v1/client-logs/ingest"
-    },
-    {
-      "blueprint": "configuration_run",
-      "method": "POST",
-      "path_template": "/api/v1/configuration-runs/<config_run_id>/cancel"
-    },
-    {
-      "blueprint": "configuration_run",
-      "method": "POST",
-      "path_template": "/api/v1/configuration-runs/runs/<experiment_run_id>/configurations"
-    },
-    {
       "blueprint": "contact",
       "method": "POST",
       "path_template": "/api/v1/contact"
@@ -2366,64 +1176,9 @@
       "path_template": "/api/v1/content-identity/purpose-keys"
     },
     {
-      "blueprint": "costs",
-      "method": "POST",
-      "path_template": "/api/v1/costs/alerts"
-    },
-    {
-      "blueprint": "costs",
-      "method": "POST",
-      "path_template": "/api/v1/costs/budget"
-    },
-    {
-      "blueprint": "costs",
-      "method": "POST",
-      "path_template": "/api/v1/costs/export"
-    },
-    {
-      "blueprint": "costs",
-      "method": "POST",
-      "path_template": "/api/v1/costs/record"
-    },
-    {
-      "blueprint": "dataset_version",
-      "method": "POST",
-      "path_template": "/api/v1/datasets/<dataset_id>/versions"
-    },
-    {
-      "blueprint": "dataset",
-      "method": "POST",
-      "path_template": "/api/v1/datasets/<string:dataset_id>/archive"
-    },
-    {
-      "blueprint": "dataset",
-      "method": "POST",
-      "path_template": "/api/v1/datasets/<string:dataset_id>/files"
-    },
-    {
-      "blueprint": "dataset",
-      "method": "POST",
-      "path_template": "/api/v1/datasets/<string:dataset_id>/generate-examples"
-    },
-    {
-      "blueprint": "dataset",
-      "method": "POST",
-      "path_template": "/api/v1/datasets/<string:dataset_id>/unarchive"
-    },
-    {
-      "blueprint": "dataset",
-      "method": "POST",
-      "path_template": "/api/v1/datasets/<string:dataset_id>/upload"
-    },
-    {
       "blueprint": "dataset",
       "method": "POST",
       "path_template": "/api/v1/datasets/generate"
-    },
-    {
-      "blueprint": "director",
-      "method": "POST",
-      "path_template": "/api/v1/director/agents/<agent_id>/session"
     },
     {
       "blueprint": "director",
@@ -2461,89 +1216,9 @@
       "path_template": "/api/v1/example-sets/<string:set_id>/upload"
     },
     {
-      "blueprint": "expense",
-      "method": "POST",
-      "path_template": "/api/v1/expenses/budgets"
-    },
-    {
-      "blueprint": "experiment_group",
-      "method": "POST",
-      "path_template": "/api/v1/experiment-groups/<group_id>/configuration-runs/query"
-    },
-    {
-      "blueprint": "experiment_run",
-      "method": "POST",
-      "path_template": "/api/v1/experiment-runs/check-completion"
-    },
-    {
-      "blueprint": "experiment_run",
-      "method": "POST",
-      "path_template": "/api/v1/experiment-runs/fix-naming"
-    },
-    {
-      "blueprint": "experiment_run",
-      "method": "POST",
-      "path_template": "/api/v1/experiment-runs/runs/<experiment_run_id>/configurations"
-    },
-    {
-      "blueprint": "generate_dataset",
-      "method": "POST",
-      "path_template": "/api/v1/generate-dataset"
-    },
-    {
       "blueprint": "cold_start",
       "method": "POST",
       "path_template": "/api/v1/guidance/cold-start-plan"
-    },
-    {
-      "blueprint": "harness",
-      "method": "POST",
-      "path_template": "/api/v1/harness/sessions/<session_id>/backfill"
-    },
-    {
-      "blueprint": "harness",
-      "method": "POST",
-      "path_template": "/api/v1/harness/sessions/<session_id>/events"
-    },
-    {
-      "blueprint": "harness",
-      "method": "POST",
-      "path_template": "/api/v1/harness/telemetry/v1/logs"
-    },
-    {
-      "blueprint": "harness",
-      "method": "POST",
-      "path_template": "/api/v1/harness/telemetry/v1/metrics"
-    },
-    {
-      "blueprint": "hybrid",
-      "method": "POST",
-      "path_template": "/api/v1/hybrid/optimizer/<session_id>"
-    },
-    {
-      "blueprint": "hybrid",
-      "method": "POST",
-      "path_template": "/api/v1/hybrid/optimizer/<session_id>/batch"
-    },
-    {
-      "blueprint": "hybrid",
-      "method": "POST",
-      "path_template": "/api/v1/hybrid/sessions"
-    },
-    {
-      "blueprint": "hybrid",
-      "method": "POST",
-      "path_template": "/api/v1/hybrid/sessions/<session_id>/abort"
-    },
-    {
-      "blueprint": "hybrid",
-      "method": "POST",
-      "path_template": "/api/v1/hybrid/sessions/<session_id>/finalize"
-    },
-    {
-      "blueprint": "hybrid",
-      "method": "POST",
-      "path_template": "/api/v1/hybrid/sessions/<session_id>/results"
     },
     {
       "blueprint": "api_keys",
@@ -2564,11 +1239,6 @@
       "blueprint": "api_keys",
       "method": "POST",
       "path_template": "/api/v1/keys/<key_id>/rotate"
-    },
-    {
-      "blueprint": "api_keys",
-      "method": "POST",
-      "path_template": "/api/v1/keys/<key_id>/suspend"
     },
     {
       "blueprint": "api_keys",
@@ -2596,16 +1266,6 @@
       "path_template": "/api/v1/leads/verify"
     },
     {
-      "blueprint": "measure",
-      "method": "POST",
-      "path_template": "/api/v1/measures"
-    },
-    {
-      "blueprint": "measure",
-      "method": "POST",
-      "path_template": "/api/v1/measures/default"
-    },
-    {
       "blueprint": "mfa",
       "method": "POST",
       "path_template": "/api/v1/mfa/recovery"
@@ -2626,34 +1286,9 @@
       "path_template": "/api/v1/mfa/verify"
     },
     {
-      "blueprint": "model_parameters",
-      "method": "POST",
-      "path_template": "/api/v1/model-parameters"
-    },
-    {
       "blueprint": "model",
       "method": "POST",
       "path_template": "/api/v1/models"
-    },
-    {
-      "blueprint": "model",
-      "method": "POST",
-      "path_template": "/api/v1/models/default"
-    },
-    {
-      "blueprint": "monitoring",
-      "method": "POST",
-      "path_template": "/api/v1/monitoring/security/<path:path>"
-    },
-    {
-      "blueprint": "monitoring",
-      "method": "POST",
-      "path_template": "/api/v1/monitoring/security/alerts/configure"
-    },
-    {
-      "blueprint": "monitoring",
-      "method": "POST",
-      "path_template": "/api/v1/monitoring/security/reports/export"
     },
     {
       "blueprint": "optimization_comparison",
@@ -2666,19 +1301,39 @@
       "path_template": "/api/v1/optimization/plan"
     },
     {
-      "blueprint": "planner",
+      "blueprint": "project_agent_lifecycle",
       "method": "POST",
-      "path_template": "/api/v1/planner/drafts/<draft_id>/cancel"
+      "path_template": "/api/v1/projects/<string:project_id>/agent-lifecycle/agent-revisions"
     },
     {
-      "blueprint": "planner",
+      "blueprint": "project_agent_lifecycle",
       "method": "POST",
-      "path_template": "/api/v1/planner/drafts/<draft_id>/finalize"
+      "path_template": "/api/v1/projects/<string:project_id>/agent-lifecycle/measurement-contracts"
     },
     {
-      "blueprint": "planner",
+      "blueprint": "agent_project",
       "method": "POST",
-      "path_template": "/api/v1/planner/generate"
+      "path_template": "/api/v1/projects/<string:project_id>/agents"
+    },
+    {
+      "blueprint": "agent_project",
+      "method": "POST",
+      "path_template": "/api/v1/projects/<string:project_id>/agents/<path:agent_ref>/example-sets"
+    },
+    {
+      "blueprint": "agent_project",
+      "method": "POST",
+      "path_template": "/api/v1/projects/<string:project_id>/agents/<path:agent_ref>/model-parameters"
+    },
+    {
+      "blueprint": "agent_project",
+      "method": "POST",
+      "path_template": "/api/v1/projects/<string:project_id>/agents/<path:agent_ref>/retrieval-configs"
+    },
+    {
+      "blueprint": "agent_project",
+      "method": "POST",
+      "path_template": "/api/v1/projects/<string:project_id>/agents/<path:agent_ref>/unarchive"
     },
     {
       "blueprint": "agent_project",
@@ -2686,9 +1341,29 @@
       "path_template": "/api/v1/projects/<string:project_id>/agents/search"
     },
     {
+      "blueprint": "best_config_project",
+      "method": "POST",
+      "path_template": "/api/v1/projects/<string:project_id>/best-configs/<config_id>/rollback"
+    },
+    {
+      "blueprint": "configuration_run",
+      "method": "POST",
+      "path_template": "/api/v1/projects/<string:project_id>/configuration-runs/<configuration_run_ref>/cancel"
+    },
+    {
+      "blueprint": "project_dataset_generations",
+      "method": "POST",
+      "path_template": "/api/v1/projects/<string:project_id>/dataset-generations"
+    },
+    {
       "blueprint": "project_datasets",
       "method": "POST",
       "path_template": "/api/v1/projects/<string:project_id>/datasets"
+    },
+    {
+      "blueprint": "dataset_version",
+      "method": "POST",
+      "path_template": "/api/v1/projects/<string:project_id>/datasets/<dataset_id>/versions"
     },
     {
       "blueprint": "project_datasets",
@@ -2696,29 +1371,119 @@
       "path_template": "/api/v1/projects/<string:project_id>/datasets/<string:dataset_id>/examples"
     },
     {
+      "blueprint": "project_datasets",
+      "method": "POST",
+      "path_template": "/api/v1/projects/<string:project_id>/datasets/<string:dataset_id>/files"
+    },
+    {
+      "blueprint": "evaluation_system_reviewer_grants",
+      "method": "POST",
+      "path_template": "/api/v1/projects/<string:project_id>/evaluation-system-reviewer-grants"
+    },
+    {
+      "blueprint": "evaluation_system_validations",
+      "method": "POST",
+      "path_template": "/api/v1/projects/<string:project_id>/evaluation-system-validations"
+    },
+    {
+      "blueprint": "project_evaluation",
+      "method": "POST",
+      "path_template": "/api/v1/projects/<string:project_id>/evaluators"
+    },
+    {
+      "blueprint": "project_evaluation",
+      "method": "POST",
+      "path_template": "/api/v1/projects/<string:project_id>/evaluators/<string:evaluator_id>/backfill"
+    },
+    {
+      "blueprint": "project_evaluation",
+      "method": "POST",
+      "path_template": "/api/v1/projects/<string:project_id>/evaluators/<string:evaluator_id>/execute"
+    },
+    {
+      "blueprint": "project_evaluation",
+      "method": "POST",
+      "path_template": "/api/v1/projects/<string:project_id>/evaluators/<string:evaluator_id>/versions"
+    },
+    {
+      "blueprint": "example_scoring",
+      "method": "POST",
+      "path_template": "/api/v1/projects/<string:project_id>/example-scoring/<experiment_run_id>/compute"
+    },
+    {
       "blueprint": "project_experiment_runs",
       "method": "POST",
-      "path_template": "/api/v1/projects/<string:project_id>/experiment-runs/<string:experiment_id>/runs"
+      "path_template": "/api/v1/projects/<string:project_id>/experiment-runs/check-completion"
+    },
+    {
+      "blueprint": "harness",
+      "method": "POST",
+      "path_template": "/api/v1/projects/<string:project_id>/harness/sessions/<session_id>/backfill"
+    },
+    {
+      "blueprint": "harness",
+      "method": "POST",
+      "path_template": "/api/v1/projects/<string:project_id>/harness/sessions/<session_id>/events"
+    },
+    {
+      "blueprint": "harness",
+      "method": "POST",
+      "path_template": "/api/v1/projects/<string:project_id>/harness/telemetry/v1/logs"
+    },
+    {
+      "blueprint": "harness",
+      "method": "POST",
+      "path_template": "/api/v1/projects/<string:project_id>/harness/telemetry/v1/metrics"
+    },
+    {
+      "blueprint": "project_measures",
+      "method": "POST",
+      "path_template": "/api/v1/projects/<string:project_id>/measures"
+    },
+    {
+      "blueprint": "project_measures",
+      "method": "POST",
+      "path_template": "/api/v1/projects/<string:project_id>/measures/default"
+    },
+    {
+      "blueprint": "model_parameters",
+      "method": "POST",
+      "path_template": "/api/v1/projects/<string:project_id>/model-parameters"
+    },
+    {
+      "blueprint": "prompt_management",
+      "method": "POST",
+      "path_template": "/api/v1/projects/<string:project_id>/prompts"
+    },
+    {
+      "blueprint": "prompt_management",
+      "method": "POST",
+      "path_template": "/api/v1/projects/<string:project_id>/prompts/<string:prompt_ref>/playground/run"
+    },
+    {
+      "blueprint": "prompt_management",
+      "method": "POST",
+      "path_template": "/api/v1/projects/<string:project_id>/prompts/<string:prompt_ref>/versions"
+    },
+    {
+      "blueprint": "project_evaluation",
+      "method": "POST",
+      "path_template": "/api/v1/projects/<string:project_id>/scores"
+    },
+    {
+      "blueprint": "guidance",
+      "method": "POST",
+      "path_template": "/api/v1/projects/<string:project_id>/sessions/<session_id>/guidance-plan"
+    },
+    {
+      "blueprint": "guidance",
+      "method": "POST",
+      "path_template": "/api/v1/projects/<string:project_id>/sessions/<session_id>/guidance-results"
     },
     {
       "blueprint": "rate_limits_v1_compat",
       "method": "POST",
       "path_template": "/api/v1/rate-limits/check"
-    },
-    {
-      "blueprint": "retrieval_config",
-      "method": "POST",
-      "path_template": "/api/v1/retrieval-configs"
-    },
-    {
-      "blueprint": "retrieval_config",
-      "method": "POST",
-      "path_template": "/api/v1/retrieval-configs/<string:config_id>/duplicate"
-    },
-    {
-      "blueprint": "retrieval_config",
-      "method": "POST",
-      "path_template": "/api/v1/retrieval-configs/<string:config_id>/test"
     },
     {
       "blueprint": "traigent_session",
@@ -2729,16 +1494,6 @@
       "blueprint": "traigent_session",
       "method": "POST",
       "path_template": "/api/v1/sessions/<session_id>/finalize"
-    },
-    {
-      "blueprint": "guidance",
-      "method": "POST",
-      "path_template": "/api/v1/sessions/<session_id>/guidance-plan"
-    },
-    {
-      "blueprint": "guidance",
-      "method": "POST",
-      "path_template": "/api/v1/sessions/<session_id>/guidance-results"
     },
     {
       "blueprint": "traigent_session",
@@ -2761,29 +1516,9 @@
       "path_template": "/api/v1/sessions/<session_id>/results"
     },
     {
-      "blueprint": "trace_reflection",
-      "method": "POST",
-      "path_template": "/api/v1/sessions/<session_id>/trace-reflection-plan"
-    },
-    {
-      "blueprint": "trace_reflection",
-      "method": "POST",
-      "path_template": "/api/v1/sessions/<session_id>/trace-reflections"
-    },
-    {
-      "blueprint": "traigent_session",
-      "method": "POST",
-      "path_template": "/api/v1/sessions/optimize"
-    },
-    {
       "blueprint": "trace",
       "method": "POST",
       "path_template": "/api/v1/traces/ingest"
-    },
-    {
-      "blueprint": "trial",
-      "method": "POST",
-      "path_template": "/api/v1/trials/runs/<experiment_run_id>/configurations"
     },
     {
       "blueprint": "enterprise_admin",
@@ -2801,99 +1536,9 @@
       "path_template": "/api/v1beta/admin/tenants/<string:tenant_id>/memberships"
     },
     {
-      "blueprint": "annotation_queues",
-      "method": "POST",
-      "path_template": "/api/v1beta/annotation-queues"
-    },
-    {
-      "blueprint": "annotation_queues",
-      "method": "POST",
-      "path_template": "/api/v1beta/annotation-queues/<string:queue_id>/items"
-    },
-    {
-      "blueprint": "annotation_queues",
-      "method": "POST",
-      "path_template": "/api/v1beta/annotation-queues/items/<string:item_id>/complete"
-    },
-    {
-      "blueprint": "trace_dataset",
-      "method": "POST",
-      "path_template": "/api/v1beta/evaluation-datasets/<evaluation_dataset_id>/examples/from-trace"
-    },
-    {
-      "blueprint": "evaluation_ops",
-      "method": "POST",
-      "path_template": "/api/v1beta/evaluators/<string:evaluator_id>/versions"
-    },
-    {
-      "blueprint": "observability",
-      "method": "POST",
-      "path_template": "/api/v1beta/observability/analysis/cohorts/compare"
-    },
-    {
-      "blueprint": "observability",
-      "method": "POST",
-      "path_template": "/api/v1beta/observability/sessions/<session_id>/outcome"
-    },
-    {
       "blueprint": "projects",
       "method": "POST",
       "path_template": "/api/v1beta/projects"
-    },
-    {
-      "blueprint": "agent_lifecycle",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/agent-lifecycle/agent-revisions"
-    },
-    {
-      "blueprint": "agent_lifecycle",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/agent-lifecycle/measurement-contracts"
-    },
-    {
-      "blueprint": "agent_readiness",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/agent-readiness/<path:agent_id>/posture-revisions"
-    },
-    {
-      "blueprint": "agent_readiness",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/agent-readiness/<path:agent_id>/target-revisions"
-    },
-    {
-      "blueprint": "agent",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/agents"
-    },
-    {
-      "blueprint": "agent",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/agents/<path:agent_id>/archive"
-    },
-    {
-      "blueprint": "agent",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/agents/<path:agent_id>/example-sets"
-    },
-    {
-      "blueprint": "agent",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/agents/<path:agent_id>/model-parameters"
-    },
-    {
-      "blueprint": "agent",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/agents/<path:agent_id>/retrieval-configs"
-    },
-    {
-      "blueprint": "agent",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/agents/<path:agent_id>/unarchive"
-    },
-    {
-      "blueprint": "agent",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/agents/import"
     },
     {
       "blueprint": "annotation_queues",
@@ -2906,79 +1551,9 @@
       "path_template": "/api/v1beta/projects/<string:project_id>/annotation-queues/<string:queue_id>/items"
     },
     {
-      "blueprint": "annotation_queues",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/annotation-queues/items/<string:item_id>/complete"
-    },
-    {
-      "blueprint": "configuration_run",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/configuration-runs/<config_run_id>/cancel"
-    },
-    {
-      "blueprint": "configuration_run",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/configuration-runs/runs/<experiment_run_id>/configurations"
-    },
-    {
-      "blueprint": "trace_dataset",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/evaluation-datasets/<evaluation_dataset_id>/examples/from-trace"
-    },
-    {
-      "blueprint": "evaluation_system_reviewer_grants",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/evaluation-system-reviewer-grants"
-    },
-    {
-      "blueprint": "evaluation_system_validations",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/evaluation-system-validations"
-    },
-    {
       "blueprint": "evaluation_ops",
       "method": "POST",
       "path_template": "/api/v1beta/projects/<string:project_id>/evaluator-runs/<string:run_id>/retry"
-    },
-    {
-      "blueprint": "evaluation_ops",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/evaluators"
-    },
-    {
-      "blueprint": "evaluation_ops",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/evaluators/<string:evaluator_id>/backfill"
-    },
-    {
-      "blueprint": "evaluation_ops",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/evaluators/<string:evaluator_id>/execute"
-    },
-    {
-      "blueprint": "evaluation_ops",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/evaluators/<string:evaluator_id>/versions"
-    },
-    {
-      "blueprint": "experiment_run",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/experiment-runs/<experiment_id>/runs"
-    },
-    {
-      "blueprint": "experiment_run",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/experiment-runs/check-completion"
-    },
-    {
-      "blueprint": "experiment_run",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/experiment-runs/fix-naming"
-    },
-    {
-      "blueprint": "experiment_run",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/experiment-runs/runs/<experiment_run_id>/configurations"
     },
     {
       "blueprint": "experiment",
@@ -2991,24 +1566,9 @@
       "path_template": "/api/v1beta/projects/<string:project_id>/experiments/bulk-update-status"
     },
     {
-      "blueprint": "measure",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/measures"
-    },
-    {
-      "blueprint": "measure",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/measures/default"
-    },
-    {
       "blueprint": "projects",
       "method": "POST",
       "path_template": "/api/v1beta/projects/<string:project_id>/memberships"
-    },
-    {
-      "blueprint": "observability",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/observability/analysis/cohorts/compare"
     },
     {
       "blueprint": "observability",
@@ -3041,84 +1601,9 @@
       "path_template": "/api/v1beta/projects/<string:project_id>/planner/drafts/<draft_id>/finalize"
     },
     {
-      "blueprint": "planner",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/planner/generate"
-    },
-    {
-      "blueprint": "prompt_management",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/prompts"
-    },
-    {
-      "blueprint": "prompt_management",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/prompts/<path:prompt_name>/playground/run"
-    },
-    {
-      "blueprint": "prompt_management",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/prompts/<path:prompt_name>/versions"
-    },
-    {
-      "blueprint": "evaluation_ops",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/scores"
-    },
-    {
-      "blueprint": "trial",
-      "method": "POST",
-      "path_template": "/api/v1beta/projects/<string:project_id>/trials/runs/<experiment_run_id>/configurations"
-    },
-    {
-      "blueprint": "prompt_management",
-      "method": "POST",
-      "path_template": "/api/v1beta/prompts"
-    },
-    {
-      "blueprint": "prompt_management",
-      "method": "POST",
-      "path_template": "/api/v1beta/prompts/<path:prompt_name>/playground/run"
-    },
-    {
-      "blueprint": "prompt_management",
-      "method": "POST",
-      "path_template": "/api/v1beta/prompts/<path:prompt_name>/versions"
-    },
-    {
-      "blueprint": "smartops_v2",
-      "method": "POST",
-      "path_template": "/api/v2/lifecycles/<lifecycle_id>/decisions/<decision_id>/receipts"
-    },
-    {
-      "blueprint": "prompt_management",
-      "method": "POST",
-      "path_template": "/prompts"
-    },
-    {
-      "blueprint": "prompt_management",
-      "method": "POST",
-      "path_template": "/prompts/<path:prompt_name>/playground/run"
-    },
-    {
-      "blueprint": "prompt_management",
-      "method": "POST",
-      "path_template": "/prompts/<path:prompt_name>/versions"
-    },
-    {
       "blueprint": "admin",
       "method": "PUT",
       "path_template": "/api/v1/admin/users/<user_id>"
-    },
-    {
-      "blueprint": "agent",
-      "method": "PUT",
-      "path_template": "/api/v1/agents/<path:agent_id>"
-    },
-    {
-      "blueprint": "agent",
-      "method": "PUT",
-      "path_template": "/api/v1/agents/<path:agent_id>/model-parameters/<string:param_id>"
     },
     {
       "blueprint": "auth",
@@ -3126,69 +1611,9 @@
       "path_template": "/api/v1/auth/me"
     },
     {
-      "blueprint": "configuration_run",
-      "method": "PUT",
-      "path_template": "/api/v1/configuration-runs/<config_run_id>"
-    },
-    {
-      "blueprint": "configuration_run",
-      "method": "PUT",
-      "path_template": "/api/v1/configuration-runs/<config_run_id>/measures"
-    },
-    {
-      "blueprint": "configuration_run",
-      "method": "PUT",
-      "path_template": "/api/v1/configuration-runs/<config_run_id>/status"
-    },
-    {
-      "blueprint": "configuration_run",
-      "method": "PUT",
-      "path_template": "/api/v1/configuration-runs/<config_run_id>/summary-stats"
-    },
-    {
-      "blueprint": "configuration_run",
-      "method": "PUT",
-      "path_template": "/api/v1/configuration-runs/<config_run_id>/workflow-metadata"
-    },
-    {
-      "blueprint": "costs",
-      "method": "PUT",
-      "path_template": "/api/v1/costs/budget/<budget_id>"
-    },
-    {
-      "blueprint": "dataset_version",
-      "method": "PUT",
-      "path_template": "/api/v1/datasets/<dataset_id>/public-benchmark"
-    },
-    {
-      "blueprint": "dataset",
-      "method": "PUT",
-      "path_template": "/api/v1/datasets/<string:dataset_id>"
-    },
-    {
-      "blueprint": "dataset",
-      "method": "PUT",
-      "path_template": "/api/v1/datasets/<string:dataset_id>/examples/<string:example_id>"
-    },
-    {
       "blueprint": "example_set",
       "method": "PUT",
       "path_template": "/api/v1/example-sets/<string:set_id>"
-    },
-    {
-      "blueprint": "experiment_run",
-      "method": "PUT",
-      "path_template": "/api/v1/experiment-runs/runs/<run_id>"
-    },
-    {
-      "blueprint": "api_keys",
-      "method": "PUT",
-      "path_template": "/api/v1/keys/<key_id>"
-    },
-    {
-      "blueprint": "measure",
-      "method": "PUT",
-      "path_template": "/api/v1/measures/<string:measure_id>"
     },
     {
       "blueprint": "model",
@@ -3196,24 +1621,39 @@
       "path_template": "/api/v1/models/<model_id>"
     },
     {
-      "blueprint": "monitoring",
+      "blueprint": "agent_project",
       "method": "PUT",
-      "path_template": "/api/v1/monitoring/security/<path:path>"
+      "path_template": "/api/v1/projects/<string:project_id>/agents/<path:agent_ref>"
     },
     {
-      "blueprint": "planner",
+      "blueprint": "configuration_run",
       "method": "PUT",
-      "path_template": "/api/v1/planner/drafts/<draft_id>"
+      "path_template": "/api/v1/projects/<string:project_id>/configuration-runs/<configuration_run_ref>"
     },
     {
-      "blueprint": "planner",
+      "blueprint": "configuration_run",
       "method": "PUT",
-      "path_template": "/api/v1/planner/drafts/<draft_id>/sections/<section>"
+      "path_template": "/api/v1/projects/<string:project_id>/configuration-runs/<configuration_run_ref>/status"
     },
     {
-      "blueprint": "project_experiment_runs",
+      "blueprint": "configuration_run",
       "method": "PUT",
-      "path_template": "/api/v1/projects/<string:project_id>/experiment-runs/runs/<string:run_id>/status"
+      "path_template": "/api/v1/projects/<string:project_id>/configuration-runs/<configuration_run_ref>/summary-stats"
+    },
+    {
+      "blueprint": "configuration_run",
+      "method": "PUT",
+      "path_template": "/api/v1/projects/<string:project_id>/configuration-runs/<configuration_run_ref>/workflow-metadata"
+    },
+    {
+      "blueprint": "dataset_version",
+      "method": "PUT",
+      "path_template": "/api/v1/projects/<string:project_id>/datasets/<dataset_id>/public-benchmark"
+    },
+    {
+      "blueprint": "project_measures",
+      "method": "PUT",
+      "path_template": "/api/v1/projects/<string:project_id>/measures/<string:measure_id>"
     },
     {
       "blueprint": "retrieval_config",
@@ -3221,89 +1661,14 @@
       "path_template": "/api/v1/retrieval-configs/<string:config_id>"
     },
     {
-      "blueprint": "trial",
-      "method": "PUT",
-      "path_template": "/api/v1/trials/<trial_id>"
-    },
-    {
-      "blueprint": "trial",
-      "method": "PUT",
-      "path_template": "/api/v1/trials/<trial_id>/measures"
-    },
-    {
-      "blueprint": "trial",
-      "method": "PUT",
-      "path_template": "/api/v1/trials/<trial_id>/status"
-    },
-    {
-      "blueprint": "trial",
-      "method": "PUT",
-      "path_template": "/api/v1/trials/<trial_id>/summary-stats"
-    },
-    {
-      "blueprint": "trial",
-      "method": "PUT",
-      "path_template": "/api/v1/trials/<trial_id>/workflow-metadata"
-    },
-    {
       "blueprint": "enterprise_admin",
       "method": "PUT",
       "path_template": "/api/v1beta/admin/tenants/<string:tenant_id>/sso"
     },
     {
-      "blueprint": "agent",
-      "method": "PUT",
-      "path_template": "/api/v1beta/projects/<string:project_id>/agents/<path:agent_id>"
-    },
-    {
-      "blueprint": "agent",
-      "method": "PUT",
-      "path_template": "/api/v1beta/projects/<string:project_id>/agents/<path:agent_id>/model-parameters/<string:param_id>"
-    },
-    {
-      "blueprint": "configuration_run",
-      "method": "PUT",
-      "path_template": "/api/v1beta/projects/<string:project_id>/configuration-runs/<config_run_id>"
-    },
-    {
-      "blueprint": "configuration_run",
-      "method": "PUT",
-      "path_template": "/api/v1beta/projects/<string:project_id>/configuration-runs/<config_run_id>/measures"
-    },
-    {
-      "blueprint": "configuration_run",
-      "method": "PUT",
-      "path_template": "/api/v1beta/projects/<string:project_id>/configuration-runs/<config_run_id>/status"
-    },
-    {
-      "blueprint": "configuration_run",
-      "method": "PUT",
-      "path_template": "/api/v1beta/projects/<string:project_id>/configuration-runs/<config_run_id>/summary-stats"
-    },
-    {
-      "blueprint": "configuration_run",
-      "method": "PUT",
-      "path_template": "/api/v1beta/projects/<string:project_id>/configuration-runs/<config_run_id>/workflow-metadata"
-    },
-    {
-      "blueprint": "experiment_run",
-      "method": "PUT",
-      "path_template": "/api/v1beta/projects/<string:project_id>/experiment-runs/runs/<run_id>"
-    },
-    {
-      "blueprint": "experiment_run",
-      "method": "PUT",
-      "path_template": "/api/v1beta/projects/<string:project_id>/experiment-runs/runs/<run_id>/status"
-    },
-    {
       "blueprint": "experiment",
       "method": "PUT",
       "path_template": "/api/v1beta/projects/<string:project_id>/experiments/<experiment_id>"
-    },
-    {
-      "blueprint": "measure",
-      "method": "PUT",
-      "path_template": "/api/v1beta/projects/<string:project_id>/measures/<string:measure_id>"
     },
     {
       "blueprint": "observability",
@@ -3319,31 +1684,6 @@
       "blueprint": "planner",
       "method": "PUT",
       "path_template": "/api/v1beta/projects/<string:project_id>/planner/drafts/<draft_id>/sections/<section>"
-    },
-    {
-      "blueprint": "trial",
-      "method": "PUT",
-      "path_template": "/api/v1beta/projects/<string:project_id>/trials/<trial_id>"
-    },
-    {
-      "blueprint": "trial",
-      "method": "PUT",
-      "path_template": "/api/v1beta/projects/<string:project_id>/trials/<trial_id>/measures"
-    },
-    {
-      "blueprint": "trial",
-      "method": "PUT",
-      "path_template": "/api/v1beta/projects/<string:project_id>/trials/<trial_id>/status"
-    },
-    {
-      "blueprint": "trial",
-      "method": "PUT",
-      "path_template": "/api/v1beta/projects/<string:project_id>/trials/<trial_id>/summary-stats"
-    },
-    {
-      "blueprint": "trial",
-      "method": "PUT",
-      "path_template": "/api/v1beta/projects/<string:project_id>/trials/<trial_id>/workflow-metadata"
     }
   ]
 }

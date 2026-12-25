@@ -18,7 +18,7 @@ class Transport:
         if "/experiments?" in path:
             status, data = self.status, {"experiments": self.experiments}
         else:
-            key = path.split("/")[-2]
+            key = path.split("experiment_id=")[-1]
             status, data = self.responses.get(key, (200, {"runs": []}))
         return {"success": True, "data": data}, {
             "method": method, "path": path, "status": status,

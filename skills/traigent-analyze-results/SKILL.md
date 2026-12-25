@@ -188,10 +188,12 @@ drilldown yet.
 ```text
 analytics_get_run_decision_brief(
     project_id = "<the project the user named>",
-    run_id     = "<the run the user named>",
+    experiment_run_ref = "<the run's public reference>",
     intent     = "iterate" | "deploy" | "debug" | "report",
 )
 ```
+
+The report and brief tools take the run's public `experiment_run_ref`, not its run id; `analytics_get_experiment_run_ref(project_id, run_id)` gets it from a run id.
 
 Use `deploy` for reading deployment-relevant result fields, `debug` for "why is it stuck?",
 `report` for a summary/report request, and `iterate` only when you are inspecting the backend's
@@ -236,8 +238,9 @@ that has no registered tool.
 
 The analytics tools this skill may call are:
 
-- `analytics_get_run_decision_brief(project_id, run_id, intent="iterate")`
-- `analytics_get_run_report(project_id, run_id)`
+- `analytics_get_experiment_run_ref(project_id, run_id)`
+- `analytics_get_run_decision_brief(project_id, experiment_run_ref, intent="iterate")`
+- `analytics_get_run_report(project_id, experiment_run_ref)`
 - `analytics_get_project_overview(project_id)`
 - `analytics_compare_runs(project_id, run_ids)`
 - `analytics_list_experiment_groups(project_id, agent_id=None, dataset_id=None)` — requires an SDK build that exposes the experiment-group analytics tools; if absent, fall back to `analytics_compare_runs` for explicit `run_ids` or the portal.
@@ -289,15 +292,19 @@ analytics_list_experiment_group_configuration_runs(project_id, group_id)
 ```
 
 Each cohort tool is a thin reader over a read-only backend endpoint (viewer role, paginated
-where it lists):
+where it lists). All three need the project id: a cohort is read only under its own project.
 
-- `analytics_list_experiment_groups` / `GET /api/v1/experiment-groups` — list cohorts,
-  optionally filtered by `agent_id` and `dataset_id` query params.
-- `analytics_get_experiment_group` / `GET /api/v1/experiment-groups/{group_id}` — one cohort's
-  summary (404 when the group is not visible in your scope).
+- `analytics_list_experiment_groups` / `GET /api/v1/projects/{project_id}/experiment-groups` —
+  list the project's cohorts, optionally filtered by `agent_id` and `dataset_id` query params.
+- `analytics_get_experiment_group` /
+  `GET /api/v1/projects/{project_id}/experiment-groups/{group_id}` — one cohort's summary and
+  column manifest, without its source experiments (404 when the group is not visible in your
+  scope).
 - `analytics_list_experiment_group_configuration_runs` /
-  `GET /api/v1/experiment-groups/{group_id}/configuration-runs` — the cohort's
-  configuration-run rows, source ids preserved.
+  `GET /api/v1/projects/{project_id}/experiment-groups/{group_id}/configuration-runs` — the
+  cohort's configuration-run rows, source ids preserved. One call returns one page: optional
+  `limit` (1..100, default 20) and `cursor`. While `has_more` is true, pass `next_cursor` back
+  unchanged as `cursor`; do not call the table complete before then.
 
 Present **one** aggregated table labelled:
 

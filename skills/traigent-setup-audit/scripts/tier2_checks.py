@@ -45,7 +45,7 @@ import shutil
 import subprocess
 import sys
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -103,6 +103,9 @@ EXPERIMENTS_PAGE_LIMIT = 10
 # and neither should reach the wire. UUIDs satisfy it.
 RUN_ID_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 PROJECT_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+# The public experiment run reference the run-read addresses take: the prefix and
+# 32 lowercase hex characters, the same syntax the service checks.
+RUN_REF_RE = re.compile(r"^experiment_run_[0-9a-f]{32}$")
 
 # Model-id prefix -> the provider `traigent models --provider` expects. An id
 # that matches nothing here is skipped with a printed line rather than guessed:
@@ -168,6 +171,14 @@ KEY_NOT_SENT = "no Traigent API key is sent: nothing here contacts the service"
 
 READ_COST = '$0 read.'
 RUN_ID_REQUIREMENT = 'a completed portal run id (--run-id) and the project that owns it (--project-id)'
+RUN_REF_REQUIREMENT = (
+    'the completed run\'s public experiment run reference (--run-ref, '
+    '`experiment_run_` plus 32 hex characters) or, to have it read first, its '
+    'run id (--run-id); and the project that owns it (--project-id)'
+)
+RUN_RESULTS_PATH = (
+    "/api/v1/projects/{project_id}/experiment-runs/{run_id}/results?per_page=1"
+)
 ONE_REQUEST_STOP_RULE = 'one request; any non-200 stops the check and is reported as a status.'
 
 CATALOGUE: tuple[Check, ...] = (
@@ -244,7 +255,7 @@ CATALOGUE: tuple[Check, ...] = (
             "assessed. A completed run is necessary for this read and is not "
             "sufficient for an answer"
         ),
-        runs="`GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/evaluator-quality`",
+        runs="`GET /api/v1/projects/{project_id}/analytics/runs/{run_id}/evaluator-quality`",
         egress=(
             "the project id and the portal run id. Nothing from your code, dataset or scorer leaves "
             "this machine — the run is already on the service"
@@ -253,7 +264,7 @@ CATALOGUE: tuple[Check, ...] = (
         cost=READ_COST,
         needs=RUN_ID_REQUIREMENT,
         stop_rule=ONE_REQUEST_STOP_RULE,
-        endpoints=("GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/evaluator-quality",),
+        endpoints=("GET /api/v1/projects/{project_id}/analytics/runs/{run_id}/evaluator-quality",),
     ),
     Check(
         id="example-insights",
@@ -266,7 +277,7 @@ CATALOGUE: tuple[Check, ...] = (
             "on our own dogfood run it returned zero examples alongside "
             "`dataset_quality: low`, which is no row-level diagnosis at all"
         ),
-        runs="`GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/example-insights`",
+        runs="`GET /api/v1/projects/{project_id}/analytics/runs/{run_id}/example-insights`",
         egress=(
             "the project id and the portal run id. The service returns its own projection of the run "
             "it already holds; nothing is uploaded"
@@ -275,7 +286,7 @@ CATALOGUE: tuple[Check, ...] = (
         cost=READ_COST,
         needs=RUN_ID_REQUIREMENT,
         stop_rule=ONE_REQUEST_STOP_RULE,
-        endpoints=("GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/example-insights",),
+        endpoints=("GET /api/v1/projects/{project_id}/analytics/runs/{run_id}/example-insights",),
     ),
     Check(
         id="example-scoring",
@@ -292,12 +303,12 @@ CATALOGUE: tuple[Check, ...] = (
             "a job"
         ),
         runs=(
-            "`GET /api/v1/analytics/example-scoring/{run_id}/summary`, and then "
-            "`GET /api/v1/analytics/example-scoring/{run_id}/dataset-quality` only "
+            "`GET /api/v1/projects/{project_id}/example-scoring/{run_id}/summary`, and then "
+            "`GET /api/v1/projects/{project_id}/example-scoring/{run_id}/dataset-quality` only "
             "if the summary says `computed: true`"
         ),
         egress=(
-            "the portal run id. Nothing is uploaded and no job is started"
+            "the project id and the portal run id. Nothing is uploaded and no job is started"
         ),
         key_line=KEY_IN_HEADER,
         cost="$0 read. No compute is requested, so nothing can be charged for one.",
@@ -307,8 +318,8 @@ CATALOGUE: tuple[Check, ...] = (
             "`computed: false` ends the check."
         ),
         endpoints=(
-            "GET /api/v1/analytics/example-scoring/{run_id}/summary",
-            "GET /api/v1/analytics/example-scoring/{run_id}/dataset-quality",
+            "GET /api/v1/projects/{project_id}/example-scoring/{run_id}/summary",
+            "GET /api/v1/projects/{project_id}/example-scoring/{run_id}/dataset-quality",
         ),
     ),
     Check(
@@ -323,15 +334,15 @@ CATALOGUE: tuple[Check, ...] = (
             "confidence because the sample was small — honest, and thin. The "
             "confidence is relayed at the level returned and never upgraded"
         ),
-        runs="`GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/decision-payload`",
+        runs="`GET /api/v1/projects/{project_id}/experiment-runs/{experiment_run_ref}/decision-payload`",
         egress=(
-            "the project id and the portal run id. The service decides; this script only relays"
+            "the project id and the run's public experiment run reference. The service decides; this script only relays"
         ),
         key_line=KEY_IN_HEADER,
         cost=READ_COST,
-        needs=RUN_ID_REQUIREMENT,
+        needs=RUN_REF_REQUIREMENT,
         stop_rule=ONE_REQUEST_STOP_RULE,
-        endpoints=("GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/decision-payload",),
+        endpoints=("GET /api/v1/projects/{project_id}/experiment-runs/{experiment_run_ref}/decision-payload",),
     ),
     Check(
         id="list-runs",
@@ -348,7 +359,7 @@ CATALOGUE: tuple[Check, ...] = (
         ),
         runs=(
             "`GET /api/v1beta/projects/{project_id}/experiments` then "
-            "`GET /api/v1/projects/{project_id}/experiment-runs/{experiment_id}/runs`"
+            "`GET /api/v1/projects/{project_id}/experiment-runs?experiment_id={experiment_id}`"
         ),
         egress=(
             "nothing of yours is uploaded, but the reply names your experiments "
@@ -360,7 +371,7 @@ CATALOGUE: tuple[Check, ...] = (
         stop_rule="one experiments page, then one runs request per experiment listed.",
         endpoints=(
             "GET /api/v1beta/projects/{project_id}/experiments",
-            "GET /api/v1/projects/{project_id}/experiment-runs/{experiment_id}/runs",
+            "GET /api/v1/projects/{project_id}/experiment-runs?experiment_id={experiment_id}",
         ),
     ),
     Check(
@@ -417,14 +428,40 @@ CATALOGUE: tuple[Check, ...] = (
 
 CATALOGUE_BY_ID = {check.id: check for check in CATALOGUE}
 
+
+def as_offered(check: Check, run_id: str | None, run_ref: str | None) -> Check:
+    """The card this invocation would run: every request it sends, named.
+
+    With a run id and no run reference the decision brief takes two requests,
+    so the card the user approves names both.
+    """
+    if check.id != "decision-brief" or run_ref or not run_id:
+        return check
+    brief = check.endpoints[0]
+    return replace(
+        check,
+        runs=f"two requests: `GET {RUN_RESULTS_PATH}`, then `{brief}`",
+        egress=(
+            "the project id and the portal run id (first request), then the "
+            "project id and the run reference that request returns. The service "
+            "decides; this script only relays"
+        ),
+        stop_rule=(
+            "two requests at most; the second is not sent if the first fails or "
+            "the run has no reference."
+        ),
+        endpoints=(f"GET {RUN_RESULTS_PATH}", brief),
+    )
+
 # The checks that spawn the `traigent` CLI rather than call the backend.
 CLI_CHECKS = ("model-ids", "plan")
 
-RUN_DEPENDENT = ("evaluator-quality", "example-insights", "example-scoring",
-                 "decision-brief")
+RUN_DEPENDENT = ("evaluator-quality", "example-insights", "example-scoring")
+# Read by the run's public reference, not its internal id.
+REF_DEPENDENT = ("decision-brief",)
 # These read under one project's address, so they also need --project-id.
-PROJECT_DEPENDENT = ("evaluator-quality", "example-insights", "decision-brief",
-                     "list-runs")
+PROJECT_DEPENDENT = ("evaluator-quality", "example-insights", "example-scoring",
+                     "decision-brief", "list-runs")
 NOT_EXECUTED_HERE = ("bounded-run", "stop-here")
 
 
@@ -906,13 +943,21 @@ def applicable(check_id: str, tier1: Tier1, run_id: str | None,
 
 
 def blocked_reason(check_id: str, tier1: Tier1, run_id: str | None,
-                   cost_limit: float | None, project_id: str | None = None) -> str:
+                   cost_limit: float | None, project_id: str | None = None,
+                   run_ref: str | None = None) -> str:
     """Why an offered card cannot be approved yet — empty when it can."""
     if check_id in RUN_DEPENDENT and not run_id:
         return (
             "needs a completed run; pass --run-id, or re-run this script with "
             "--list-runs and approve `list-runs` to find one, or hand over to "
             "`traigent-optimize-run` to produce one"
+        )
+    if check_id in REF_DEPENDENT and not (run_ref or run_id):
+        return (
+            "needs a completed run; pass --run-ref (`experiment_run_` plus 32 "
+            "hex characters), or --run-id to have the reference read first "
+            "(`list-runs` shows run ids). A run that predates references has no "
+            "decision brief to read"
         )
     if check_id in PROJECT_DEPENDENT and not project_id:
         return (
@@ -1228,19 +1273,22 @@ UNEXPECTED = (
 )
 
 
+def request_line(entry: dict) -> str:
+    """``METHOD path -> outcome``, the first line printed for every request."""
+    shown = f"{entry['method']} {entry['path']} -> "
+    if entry.get("status") is None:
+        return shown + f"no response ({entry.get('error_type', 'unknown error')})"
+    return shown + (
+        f"{entry['status']}, {entry['response_bytes']} byte(s), "
+        f"{entry['elapsed_ms']} ms"
+    )
+
+
 def report_result(check_id: str, entry: dict, payload: object, api_key: str,
                   out: list[str], allow_list: bool = False) -> dict:
     """Print one endpoint's outcome honestly and return the relay record."""
     status = entry.get("status")
-    shown = f"{entry['method']} {entry['path']} -> "
-    if status is None:
-        shown += f"no response ({entry.get('error_type', 'unknown error')})"
-    else:
-        shown += (
-            f"{status}, {entry['response_bytes']} byte(s), "
-            f"{entry['elapsed_ms']} ms"
-        )
-    out.append(shown)
+    out.append(request_line(entry))
 
     record: dict = {"check": check_id, "request": entry}
     if status is None:
@@ -1297,7 +1345,7 @@ def run_evaluator_quality(
 ) -> dict:
     payload, entry = transport.request(
         "GET",
-        f"/api/v1beta/projects/{segment(project_id)}/analytics/runs/"
+        f"/api/v1/projects/{segment(project_id)}/analytics/runs/"
         f"{segment(run_id)}/evaluator-quality",
     )
     return report_result("evaluator-quality", entry, payload, transport.api_key, out)
@@ -1308,24 +1356,79 @@ def run_example_insights(
 ) -> dict:
     payload, entry = transport.request(
         "GET",
-        f"/api/v1beta/projects/{segment(project_id)}/analytics/runs/"
+        f"/api/v1/projects/{segment(project_id)}/analytics/runs/"
         f"{segment(run_id)}/example-insights",
     )
     return report_result("example-insights", entry, payload, transport.api_key, out)
 
 
-def run_decision_brief(
+def _read_run_ref(
     transport: Transport, project_id: str, run_id: str, out: list[str]
-) -> dict:
+) -> tuple[str | None, dict]:
+    """``(run reference, record)`` from a one-row read of the run's results.
+
+    The reference is None when the brief must not be requested; the reason is
+    already printed. Nothing else in the results answer is relayed.
+    """
     payload, entry = transport.request(
         "GET",
-        f"/api/v1beta/projects/{segment(project_id)}/analytics/runs/"
-        f"{segment(run_id)}/decision-payload",
+        RUN_RESULTS_PATH.format(
+            project_id=segment(project_id), run_id=segment(run_id)
+        ),
+    )
+    if entry.get("status") != 200:
+        return None, report_result(
+            "decision-brief", entry, payload, transport.api_key, out
+        )
+    out.append(request_line(entry))
+    record: dict = {"check": "decision-brief", "request": entry, "relayed": False}
+    answer = payload if isinstance(payload, dict) else {}
+    run_ref = answer.get("experiment_run_ref")
+    if "experiment_run_ref" in answer and run_ref is None:
+        out.append(
+            "  this run predates run references, so it has no decision brief to "
+            "read. Nothing more was requested."
+        )
+        record["no_run_ref"] = True
+        return None, record
+    if not isinstance(run_ref, str) or not RUN_REF_RE.fullmatch(run_ref):
+        out.append(
+            "  the results answer carried no valid run reference. Nothing more "
+            "was requested."
+        )
+        record["unexpected_payload"] = True
+        return None, record
+    return run_ref, record
+
+
+def run_decision_brief(
+    transport: Transport, project_id: str, run_ref: str | None,
+    run_id: str | None, out: list[str]
+) -> dict:
+    if run_ref is None and run_id:
+        run_ref, record = _read_run_ref(transport, project_id, run_id, out)
+        if run_ref is None:
+            return record
+    # A value that is not a public run reference (an internal run id, a null
+    # reference from a run that predates references, junk) is refused before any
+    # request is built.
+    if not isinstance(run_ref, str) or not RUN_REF_RE.match(run_ref):
+        raise ValueError(
+            "the decision brief is read by the run's public experiment run "
+            "reference (`experiment_run_` plus 32 lowercase hex characters); "
+            "this value is not one, so nothing was requested"
+        )
+    payload, entry = transport.request(
+        "GET",
+        f"/api/v1/projects/{segment(project_id)}/experiment-runs/"
+        f"{run_ref}/decision-payload",
     )
     return report_result("decision-brief", entry, payload, transport.api_key, out)
 
 
-def run_example_scoring(transport: Transport, run_id: str, out: list[str]) -> dict:
+def run_example_scoring(
+    transport: Transport, project_id: str, run_id: str, out: list[str]
+) -> dict:
     """A READER. It never starts a scoring job.
 
     The compute endpoint that would produce a result returned HTTP 500 on the
@@ -1334,7 +1437,9 @@ def run_example_scoring(transport: Transport, run_id: str, out: list[str]) -> di
     check reads what already exists and stops. ``computed: false`` means NOT
     COMPUTED — it is never read here as permission to POST.
     """
-    base = f"/api/v1/analytics/example-scoring/{segment(run_id)}"
+    base = (
+        f"/api/v1/projects/{segment(project_id)}/example-scoring/{segment(run_id)}"
+    )
     payload, entry = transport.request("GET", f"{base}/summary")
     record = report_result("example-scoring", entry, payload, transport.api_key, out)
     data = envelope_data(payload)
@@ -1390,8 +1495,8 @@ def _collect_run_rows(
             continue
         payload, entry = transport.request(
             "GET",
-            f"/api/v1/projects/{segment(project_id)}/experiment-runs/"
-            f"{segment(experiment_id)}/runs",
+            f"/api/v1/projects/{segment(project_id)}/experiment-runs"
+            f"?experiment_id={segment(experiment_id)}",
         )
         result = report_result(
             "list-runs", entry, payload, transport.api_key, out, allow_list=True
@@ -1496,6 +1601,10 @@ def run_list_runs(transport: Transport, project_id: str, out: list[str]) -> dict
     for row in completed:
         experiment, run = row["experiment"], row["run"]
         out.append(f"  - portal run id : {run.get('run_id')}")
+        out.append(
+            "    run reference : "
+            f"{run.get('experiment_run_ref') or 'not in this listing'}"
+        )
         out.append(f"    project id    : {_first(experiment, run, 'project_id')}")
         out.append(f"    experiment id : {_first(experiment, run, 'experiment_id', 'id')}")
         out.append(f"    experiment    : {_first(experiment, run, 'name', 'description')}")
@@ -1516,7 +1625,8 @@ def run_list_runs(transport: Transport, project_id: str, out: list[str]) -> dict
         )
     )
     out.append(
-        "  nothing is selected for you: pass the one you want as --run-id. A "
+        "  nothing is selected for you: pass the one you want as --run-id (the "
+        "decision brief reads the run reference from it). A "
         "LOCAL session id (a `tv0_` id, or an `optimization_id` out of a local "
         "session file) is not a portal run id and returns 404 on every analytics "
         "endpoint."
@@ -1831,6 +1941,11 @@ def invocation_for(check_id: str, args: argparse.Namespace, script: str) -> str:
     parts = [f"python3 {script}", f"--from-audit {args.from_audit}"]
     if check_id in RUN_DEPENDENT and args.run_id:
         parts.append(f"--run-id {args.run_id}")
+    if check_id in REF_DEPENDENT:
+        if args.run_ref or not args.run_id:
+            parts.append(f"--run-ref {args.run_ref or '<experiment-run-ref>'}")
+        else:
+            parts.append(f"--run-id {args.run_id}")
     if check_id in PROJECT_DEPENDENT:
         parts.append(f"--project-id {args.project_id or '<project-id>'}")
     if check_id == "plan":
@@ -1883,6 +1998,11 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--approve", action="append", default=[], metavar="CHECK_ID",
                         help="run this check; repeatable. Without it nothing runs.")
     parser.add_argument("--run-id", help="a completed run id the checks read")
+    parser.add_argument("--run-ref",
+                        help="the completed run's public experiment run reference "
+                             "(experiment_run_ plus 32 hex characters) the decision "
+                             "brief reads; without it, decision-brief reads it "
+                             "from --run-id first")
     parser.add_argument("--project-id",
                         help="the portal project id that owns the run; the checks "
                              "that read a run or list runs address it explicitly")
@@ -1943,6 +2063,16 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
 
+    if args.run_ref is not None and not RUN_REF_RE.match(args.run_ref):
+        print(
+            "tier2_checks.py: --run-ref is not an experiment run reference "
+            "(expected `experiment_run_` followed by 32 lowercase hex "
+            "characters). Nothing was requested. Drop it and pass --run-id to "
+            "have the reference read for you.",
+            file=sys.stderr,
+        )
+        return 2
+
     if args.project_id is not None and not PROJECT_ID_RE.match(args.project_id):
         print(
             "tier2_checks.py: --project-id is not a project id "
@@ -1973,9 +2103,11 @@ def main(argv: list[str] | None = None) -> int:
             if not offered:
                 skipped.append((check.id, reason))
                 continue
-            cards.append((check, blocked_reason(check.id, tier1, args.run_id,
+            card = as_offered(check, args.run_id, args.run_ref)
+            cards.append((card, blocked_reason(check.id, tier1, args.run_id,
                                                 args.cost_limit,
-                                                args.project_id), False))
+                                                args.project_id,
+                                                args.run_ref), False))
         # The recommendation is chosen over every OFFERED card, not only the
         # unblocked ones: a card blocked for want of a run id or a cap is still
         # the right next thing to do, and its BLOCKED line says what to supply.
@@ -2004,7 +2136,7 @@ def _blocked_refusal(
     """The first approved check that cannot run yet, as a refusal, or None."""
     for check_id in approved:
         blocked = blocked_reason(check_id, tier1, args.run_id, args.cost_limit,
-                                 args.project_id)
+                                 args.project_id, args.run_ref)
         if blocked:
             return f"`{check_id}` {blocked}"
     return None
@@ -2065,9 +2197,11 @@ def _run_check(check_id: str, args: argparse.Namespace, tier1: Tier1, backend_ur
     if check_id == "example-insights":
         return run_example_insights(transport, args.project_id, args.run_id, out)
     if check_id == "decision-brief":
-        return run_decision_brief(transport, args.project_id, args.run_id, out)
+        return run_decision_brief(
+            transport, args.project_id, args.run_ref, args.run_id, out
+        )
     if check_id == "example-scoring":
-        return run_example_scoring(transport, args.run_id, out)
+        return run_example_scoring(transport, args.project_id, args.run_id, out)
     if check_id == "list-runs":
         return run_list_runs(transport, args.project_id, out)
     if check_id == "model-ids":

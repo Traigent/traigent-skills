@@ -1,6 +1,6 @@
 {
   "schema": "skill-provenance/v1",
-  "doc_hash": "dc992e40ff358c55",
+  "doc_hash": "9e40977078f6aa79",
   "reference_hashes": {
     "references/cold-start.md": "3d1b9f7c261c6b23",
     "references/dataset-recipes.md": "9d8241482ef42e2c",
@@ -396,6 +396,53 @@
       "doc_before_hash": "61bca69fe6a396da",
       "doc_after_hash": "dc992e40ff358c55",
       "note": "Activate the parked regression-set and repeat-outcome text: the commands and report ship in traigent 0.34.1 and later.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "analytics-run-and-ref-routes-2026-12-21",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-21T00:00:00Z",
+      "note": "Run analysis reads use the project analytics run routes and the run's public experiment_run_ref.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "dataset-generations-route-2026-12-22",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-22T00:00:00Z",
+      "note": "Adding generated examples to a dataset uses the project dataset-generations request.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "project-addressed-example-scoring-2026-12-22",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-22T00:00:00Z",
+      "note": "Teach the project-addressed example-scoring requests.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "example-insights-origin-and-project-2026-12-22",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-22T00:00:00Z",
+      "note": "ExampleInsightsClient takes the backend origin and needs a project.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "project-addresses-combined-2026-12-24",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-24T00:00:00Z",
+      "doc_before_hash": "dc992e40ff358c55",
+      "doc_after_hash": "9e40977078f6aa79",
+      "note": "Combines the project address edits; the entries above without hashes record each of them.",
       "source_type": "agent"
     }
   ]
