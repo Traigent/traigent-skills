@@ -890,7 +890,11 @@ def sdk_cross_check_payload(results: dict[Any, Any]) -> dict[str, Any]:
             raise ValueError(f"{name}: {exc}") from exc
         payload[name] = {
             "importance_score": round_float(score),
-            "confidence_interval": [round_float(interval[0]), round_float(interval[1])],
+            "confidence_interval": (
+                None
+                if interval is None
+                else [round_float(interval[0]), round_float(interval[1])]
+            ),
             "method": method,
             "sample_size": sample_size,
         }
@@ -907,18 +911,22 @@ def _sdk_field(result: Any, name: str) -> Any:
     return value
 
 
-def _checked_sdk_result(result: Any) -> tuple[Any, Sequence[Any], str, int]:
+def _checked_sdk_result(result: Any) -> tuple[Any, Sequence[Any] | None, str, int]:
     """``(score, interval, method, sample_size)`` of one SDK result, each
-    checked in that order; ``ValueError`` names the first invalid field."""
+    checked in that order; ``ValueError`` names the first invalid field.
+
+    An interval that is present and ``None`` means the SDK reports none
+    (0.34.1 and later, variance method); an absent one is invalid."""
     score = _sdk_field(result, "importance_score")
     interval = _sdk_field(result, "confidence_interval")
-    if not isinstance(interval, (list, tuple)) or len(interval) != 2:
-        raise ValueError("confidence_interval is not a pair of endpoints")
-    measurements = (
-        ("importance_score", score),
-        ("confidence_interval[0]", interval[0]),
-        ("confidence_interval[1]", interval[1]),
-    )
+    measurements = [("importance_score", score)]
+    if interval is not None:
+        if not isinstance(interval, (list, tuple)) or len(interval) != 2:
+            raise ValueError("confidence_interval is not a pair of endpoints")
+        measurements += [
+            ("confidence_interval[0]", interval[0]),
+            ("confidence_interval[1]", interval[1]),
+        ]
     for label, value in measurements:
         if measured_number(value, label) is None:
             raise ValueError(f"{label} is missing")
@@ -1528,9 +1536,14 @@ def _sdk_table_lines(sdk_payload: dict[str, Any] | None) -> list[str]:
         "| --- | --- | --- | --- |",
     ]
     for name, result in sdk_payload.items():
-        low, high = result["confidence_interval"]
+        interval = result["confidence_interval"]
+        shown = (
+            "not reported"
+            if interval is None
+            else f"[{interval[0]:.6g}, {interval[1]:.6g}]"
+        )
         lines.append(
-            f"| `{name}` | {result['importance_score']:.6g} | [{low:.6g}, {high:.6g}] | {result['sample_size']} |"
+            f"| `{name}` | {result['importance_score']:.6g} | {shown} | {result['sample_size']} |"
         )
     lines.append("")
     return lines

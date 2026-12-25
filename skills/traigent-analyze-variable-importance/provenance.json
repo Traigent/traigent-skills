@@ -1,6 +1,6 @@
 {
   "schema": "skill-provenance/v1",
-  "doc_hash": "4d740718e3404710",
+  "doc_hash": "ab7c7d3ff383deed",
   "entries": [
     {
       "edit_id": "genesis",
@@ -216,6 +216,17 @@
       "doc_before_hash": "6862fe75c3efe7bc",
       "doc_after_hash": "4d740718e3404710",
       "note": "Document fixed-card top-k capacity and explicit native/fraction objective units, neutral metric payload fields, and accuracy compatibility migration for issues #483 and #484.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "sdk-cross-check-without-interval-2026-12-25",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-25T00:00:00Z",
+      "doc_before_hash": "4d740718e3404710",
+      "doc_after_hash": "ab7c7d3ff383deed",
+      "note": "Report the SDK cross-check when the SDK gives no confidence interval (0.34.0 and later), as \"not reported\".",
       "source_type": "agent"
     }
   ]

@@ -1672,7 +1672,6 @@ INVALID_SDK_RESULTS = {
     ),
     "boolean-score": ("secondary_knob", _sdk_result(score=True), "secondary_knob: importance_score"),
     "missing-score": ("secondary_knob", _sdk_result(score=None), "secondary_knob: importance_score"),
-    "missing-interval": ("secondary_knob", _sdk_result(interval=None), "secondary_knob: confidence_interval"),
     "one-endpoint": ("secondary_knob", _sdk_result(interval=(0.4,)), "secondary_knob: confidence_interval"),
     "unserializable-method": ("secondary_knob", _sdk_result(method=object()), "secondary_knob: method"),
     "nonfinite-sample-size": (
@@ -1732,6 +1731,24 @@ def test_valid_sdk_output_is_still_reported_as_a_cross_check(
     }
     insights = (output_dir / "insights.md").read_text(encoding="utf-8")
     assert "| `dominant_knob` | 0.75 | [0.5, 0.9] | 80 |" in insights
+
+
+def test_sdk_result_without_an_interval_is_reported_as_not_reported(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    """The SDK gives ``None`` where it derives no interval; none is invented."""
+    module = _load_module()
+    _install_sdk_stub(monkeypatch, {"dominant_knob": _sdk_result(0.75, None)})
+
+    output_dir, _ = _run_main(module, monkeypatch, capsys, tmp_path)
+
+    cross_check = strict_json_loads(
+        (output_dir / "sdk_cross_check.json").read_text(encoding="utf-8")
+    )
+    assert cross_check["computed"] is True
+    assert cross_check["results"]["dominant_knob"]["confidence_interval"] is None
+    insights = (output_dir / "insights.md").read_text(encoding="utf-8")
+    assert "| `dominant_knob` | 0.75 | not reported | 80 |" in insights
 
 
 @pytest.mark.parametrize("flag", ["--slice-label", "--objective"])
