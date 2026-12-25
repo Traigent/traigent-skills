@@ -116,14 +116,21 @@ def _assert_taught_flags_exist(
     if not flags:
         return
     parts = command.split()
-    _, help_text = _cli_help(str(executable), *parts[1:2])
+    path = parts[1:2]
+    _, help_text = _cli_help(str(executable), *path)
+    # A command of a group (`traigent regression check`) takes its own options,
+    # which the group help does not list.
+    _, _, group_commands = help_text.partition("\nCommands:\n")
+    if len(parts) > 2 and _command_in_help(parts[2], group_commands):
+        path = parts[1:3]
+        _, help_text = _cli_help(str(executable), *path)
     for flag in flags:
-        assert flag in help_text, format_dead_teaching(
+        assert re.search(rf"{re.escape(flag)}(?![\w-])", help_text), format_dead_teaching(
             cli_fact,
             repo_root=repo_root,
             sdk_version=sdk_version_label,
             taught=command,
-            problem=f"cli option {flag} not accepted by `traigent {parts[1]}`",
+            problem=f"cli option {flag} not accepted by `traigent {' '.join(path)}`",
         )
 
 
