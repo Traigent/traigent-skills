@@ -1,8 +1,9 @@
 {
   "schema": "skill-provenance/v1",
-  "doc_hash": "3701e19e106176d7",
+  "doc_hash": "1574bb1451964bc5",
   "reference_hashes": {
     "references/economics-characterization.v0.md": "e6df1645696c6290",
+    "references/example-insights.md": "4172cb0da8ba6ab9",
     "references/iteration-log-template.md": "9a20df1f1a95e563",
     "references/optimization-principles.md": "016bf557d2893cad",
     "references/preflight.md": "ea2df0cb3da7d2c3",
@@ -586,6 +587,17 @@
       "doc_before_hash": "88c8e91a1b0a64c8",
       "doc_after_hash": "3701e19e106176d7",
       "note": "Combines the project address edits; the entries above without hashes record each of them.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "floor-sdk-0-37-0-2026-12-25",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-25T00:00:00Z",
+      "doc_before_hash": "3701e19e106176d7",
+      "doc_after_hash": "1574bb1451964bc5",
+      "note": "Name SDK 0.37.0 as the first release for the project-addressed client calls.",
       "source_type": "agent"
     }
   ]

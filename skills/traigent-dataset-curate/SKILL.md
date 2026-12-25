@@ -8,14 +8,14 @@ metadata:
   traigent-stage: dataset
   traigent-maturity: stable
   author: Nimrod
-  version: "1.1.21"
+  version: "1.1.22"
 ---
 
 # Traigent Curate Dataset
 
 ## When to Use
 
-Requires `traigent>=0.34.1`.
+Requires `traigent>=0.37.0`.
 
 Use this skill when you need to build, grow, or audit the examples that Traigent uses to evaluate an optimized function.
 
@@ -441,7 +441,7 @@ results = answer.optimize_with_guidance(
 
 ## Reflect on Hard Examples (Server-Flagged)
 
-Requires `traigent>=0.34.1`.
+Requires `traigent>=0.37.0`.
 
 Use this after a Traigent run when the server has identified hard, weak, or
 broken examples and the user wants to improve the agent, prompt, skill, or
@@ -568,7 +568,7 @@ The `analytics_get_example_insights` MCP tool needs the analytics MCP server ins
 > | No (default) | `from traigent.analytics import ExampleInsightsClient` |
 > | Yes | The core shim defers to the plugin and stops exposing the class, so the line above raises `ImportError`. Either `pip uninstall traigent-analytics`, or use the deep import `from traigent.analytics.example_insights import ExampleInsightsClient`, which works with or without the plugin (verified). |
 
-`ExampleInsightsClient` takes the **origin** (`https://portal.traigent.ai`), like `BackendAnalyticsClient` and `traigent plan --backend-url`; a path such as `/api/v1` raises `ValueError`. It also needs the project that owns the run: pass `project_id` or set `TRAIGENT_PROJECT_ID`, or the request is refused before it is sent. This needs SDK `<RELEASE>` or newer (full table in `traigent-setup-audit`).
+`ExampleInsightsClient` takes the **origin** (`https://portal.traigent.ai`), like `BackendAnalyticsClient` and `traigent plan --backend-url`; a path such as `/api/v1` raises `ValueError`. It also needs the project that owns the run: pass `project_id` or set `TRAIGENT_PROJECT_ID`, or the request is refused before it is sent. This needs SDK `0.37.0` or newer (full table in `traigent-setup-audit`).
 
 ```python
 from traigent.analytics import ExampleInsightsClient

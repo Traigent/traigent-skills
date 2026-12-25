@@ -8,7 +8,7 @@ metadata:
   traigent-stage: analyze
   traigent-maturity: stable
   author: Nimrod
-  version: "1.1.39"
+  version: "1.1.40"
 ---
 
 # Analyzing Traigent Optimization Results
@@ -193,7 +193,7 @@ analytics_get_run_decision_brief(
 )
 ```
 
-The report and brief tools take the run's public `experiment_run_ref`, not its run id; `analytics_get_experiment_run_ref(project_id, run_id)` gets it from a run id.
+With SDK 0.37.0 or newer, the report and brief tools take the run's public `experiment_run_ref`, not its run id; `analytics_get_experiment_run_ref(project_id, run_id)` gets it from a run id.
 
 Use `deploy` for reading deployment-relevant result fields, `debug` for "why is it stuck?",
 `report` for a summary/report request, and `iterate` only when you are inspecting the backend's

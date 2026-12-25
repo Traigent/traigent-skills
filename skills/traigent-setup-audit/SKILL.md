@@ -8,7 +8,7 @@ metadata:
   traigent-stage: front-door
   traigent-maturity: experimental
   author: Nimrod
-  version: "0.2.9"
+  version: "0.2.10"
 ---
 
 # Traigent Setup Audit
@@ -418,7 +418,7 @@ the service ever sees it.
 | Caller | Base URL to give it | What goes wrong otherwise |
 |---|---|---|
 | this skill's Tier 2 script, `BackendAnalyticsClient`, `traigent plan --backend-url` | the **origin**: `https://portal.traigent.ai`, no `/api/v1` | with `/api/v1` the path doubles and `traigent plan` 404s |
-| `ExampleInsightsClient` (the SDK class the dataset skill uses; SDK `<RELEASE>` or newer) | the **origin**, plus `project_id` or `TRAIGENT_PROJECT_ID` | with `/api/v1` it raises `ValueError`; without a project the request is refused before it is sent |
+| `ExampleInsightsClient` (the SDK class the dataset skill uses; SDK `0.37.0` or newer) | the **origin**, plus `project_id` or `TRAIGENT_PROJECT_ID` | with `/api/v1` it raises `ValueError`; without a project the request is refused before it is sent |
 
 Tier 2 takes the origin and refuses a `--backend-url` carrying a path, rather
 than silently repairing it — the same URL is what you paste into the other
