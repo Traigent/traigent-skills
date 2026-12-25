@@ -115,6 +115,10 @@ skills:
       - docs/architecture/integrations-inventory.md
 
   traigent-debugging:
+    # `traigent regression` and the repeat-outcome report taught here ship in
+    # traigent>=0.34.1 (the first PyPI release with them). CLI facts have no
+    # per-file floor, so the whole skill is floored.
+    min_sdk_version: "0.34.1"
     env_version_floors:
       # TRAIGENT_LOG_LEVEL ships in traigent>=0.13.0 (utils/logging.py); the
       # skill notes the version requirement in prose next to the variable.
@@ -192,22 +196,10 @@ skills:
   # (curate-dataset, plus the reflect-on-hard-examples skill), folded in
   # during the 2026-07 taxonomy consolidation.
   traigent-dataset-curate:
-    # The skill targets the released floor. The cold-start reference documents
-    # traigent.generation.coldstart, which does not exist below 0.27.0, so it
-    # carries a PER-FILE floor rather than a min_sdk_version bump: raising the
-    # skill's floor would gate the whole skill -- every other fact in it is
-    # valid at 0.24.0 -- and would pin a bucket to this skill's own floor,
-    # which is not what `current_released_sdk_version` in tests/README.md is
-    # for.
-    min_sdk_version: "0.24.0"
-    python_version_floors:
-      # traigent.generation.coldstart lands in 0.27.0, published to PyPI on
-      # 2026-09-02T22:21:48Z. Below that floor every import in this reference
-      # fails, so its facts are only collected in buckets >= 0.27.0; the file
-      # states the requirement in prose at the top. Since
-      # current_released_sdk_version reached 0.27.0 those facts are verified
-      # against a released wheel, not by develop-contracts alone.
-      references/cold-start.md: "0.27.0"
+    # `traigent regression` and the repeat-outcome report taught here ship in
+    # traigent>=0.34.1 (the first PyPI release with them). CLI facts have no
+    # per-file floor, so the whole skill is floored.
+    min_sdk_version: "0.34.1"
     backend_prefixes:
       - /api/v1/datasets
       - /api/v1/projects

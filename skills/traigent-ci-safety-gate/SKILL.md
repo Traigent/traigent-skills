@@ -8,7 +8,7 @@ metadata:
   traigent-stage: gate-debug
   traigent-maturity: stable
   author: Nimrod
-  version: "1.0.18"
+  version: "1.0.19"
 ---
 
 # CI Safety Gate
@@ -178,6 +178,14 @@ mock/offline wiring checks, must set `TRAIGENT_RUN_APPROVED=1`. This is the SDK'
 approval signal for approved CI runs, not a bypass; cloud-mode runs are unaffected.
 
 EFFICIENCY: assert `results.total_cost` and latency metrics remain within budget. Fail the job on cost breach, latency breach, rejected promotion, missing metrics, parse failures, or safety regression.
+
+### Check: regression set
+
+Requires SDK 0.34.1 or newer.
+
+A third check re-runs the armed rows of a committed regression set and fails the job when one of them
+now fails. The command, its exit codes and the workflow step are in the `traigent-dataset-curate`
+skill, `references/regression-check-ci.md`.
 
 ### Key Hygiene in CI
 

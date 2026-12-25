@@ -8,12 +8,14 @@ metadata:
   traigent-stage: gate-debug
   traigent-maturity: stable
   author: Nimrod
-  version: "1.0.23"
+  version: "1.0.24"
 ---
 
 # Debugging and Troubleshooting Traigent
 
 ## When to Use
+
+Requires `traigent>=0.34.1`.
 
 Use this skill when:
 
@@ -396,6 +398,67 @@ traigent.utils.exceptions.EvaluationError: Evaluator raised exception for config
 
 Check your evaluator function handles edge cases (empty output, None, unexpected formats).
 
+### Regression set: "refused: the evaluator sets example ids"
+
+Requires SDK `0.34.1` or newer.
+
+Seen with `traigent regression confirm` or `check` (both exit 2; with `check --json` the
+`error` reason is `ids_not_assignable`):
+
+```
+The function's evaluator assigns its own example ids and ignores the ones this command sets
+... Run the rows through a function that uses the built-in local evaluator. Nothing was written.
+```
+
+Cause: the command gives every row an id of its own for the run and ties results back to rows
+only through those ids. An external-service evaluator reads ids from each input's `example_id`
+or `input_id`; a custom evaluator or a content-identity grant sets its own. None of them hands
+the command's ids back, so no result can be matched to a row, and the command refuses rather than
+guess. Fix: point `--module` at a function that uses the built-in local evaluator over the
+same task. Do not edit ids in the regression file to make it match.
+
+A single row can also be left out: `results could not be tied to the row (id_missing |
+id_duplicated | id_mismatch)`. In `check` that row is inconclusive; in `confirm` it records no
+observation.
+
+### Regression check: inconclusive results and ties (exit 2)
+
+Requires SDK `0.34.1` or newer.
+
+`traigent regression check` exits 2 when it could not verify, which is different from a
+regression (exit 1). Read the line per row:
+
+- `INCONCLUSIVE <id>: tie: attempts=N passes=P fails=F ...(as many passes as fails)`: a tie.
+  The rule is strict: a row passes only if passes are greater than fails, and a tie is not a
+  pass. A tie means the row is unstable under this configuration, not that it failed. Raise
+  `--repeats` so a majority can emerge, then look at why the row is flaky. If the row should
+  not gate, disarm it with a reason (`traigent regression confirm --disarm ID --reason
+  known_flaky`) through a reviewed change.
+- `INCONCLUSIVE <id>: ... (no scored attempt)`: every attempt errored. Fix the function
+  error (provider key, rate limit, parsing) first; an errored attempt is neither a pass nor a fail.
+- `The run stopped before every repeat finished.`: the run was cut short; the result is not
+  complete and cannot pass.
+- With `--json`, `verdict: "error"` and an `error` reason: `module_load_failed` (`--module`
+  must look like `PATH_OR_MODULE:FUNCTION` and name an `@traigent.optimize` function; a module
+  that exits at import counts as unusable), `config_invalid` (the config file is not one JSON
+  object, or it is incomplete or outside the function's configuration space), `run_failed`,
+  `file_invalid` (exit 3), `internal_error`. The message is on stderr.
+
+Exit 3 from `check` or `confirm`: the regression file is missing, corrupt, or a row was edited so
+its content no longer matches its `content_digest`. Nothing was written. Either undo the hand
+edit, or keep it by setting the row's `content_digest` to
+`traigent.utils.regression_set.content_digest(row["input"], row["output"])`.
+
+### Regression commands print "N lines of output ... were suppressed"
+
+Requires SDK `0.34.1` or newer.
+
+`confirm` and `check` suppress everything your code and the SDK print while they run (stdout,
+stderr, logs, warnings) and print one counts-only line on stderr. Rerun with `--show-output`
+to see the text, on stderr, after the run. It can contain example content, so do not paste it
+into a ticket or a shared CI log. Stdout is never used for it, so `--json` output stays one
+parseable object.
+
 ### Session-create fails with `400 VALIDATION_ERROR` / `429 quota_exceeded`
 
 **When raised**: A cloud/hybrid run is rejected at session-create because a **plan quota** —
@@ -433,7 +496,7 @@ The backend's canonical signal is HTTP **429** with `error_code: "quota_exceeded
 
 ```
 traigent.utils.exceptions.FeatureNotAvailableError: Feature 'LangChain integration' is not available.
-  Requires the 'traigent-langchain' plugin. Install with: pip install "traigent[integrations]>=0.24.0"
+  Requires the 'traigent-langchain' plugin. Install with: pip install "traigent[integrations]>=0.34.1"
 ```
 
 **Fix**: Install the indicated package.
@@ -450,9 +513,9 @@ ModuleNotFoundError: No module named 'langchain_openai'
 
 ```bash
 # Install with specific extras
-pip install "traigent[integrations]>=0.24.0"    # LangChain, LiteLLM support
-pip install "traigent[all]>=0.24.0"             # Everything
-pip install "traigent[dev]>=0.24.0"             # Development tools
+pip install "traigent[integrations]>=0.34.1"    # LangChain, LiteLLM support
+pip install "traigent[all]>=0.34.1"             # Everything
+pip install "traigent[dev]>=0.34.1"             # Development tools
 ```
 
 ## Mock Mode

@@ -8,7 +8,7 @@ metadata:
   traigent-stage: analyze
   traigent-maturity: stable
   author: Nimrod
-  version: "1.1.38"
+  version: "1.1.39"
 ---
 
 # Analyzing Traigent Optimization Results
@@ -586,6 +586,60 @@ is the per-example × per-trial grid behind it (two trials of one config are two
 separate tuned-variables plugin, which the SDK does not install, and raises `ImportError`
 without it.
 
+### Repeat outcomes: which examples are stable
+
+Requires SDK `0.34.1` or newer.
+
+When the winning configuration is evaluated more than once on the same examples, each example
+gets a label from its per-attempt outcomes:
+
+- `all_pass`: every scored attempt passed.
+- `all_fail`: every scored attempt failed.
+- `mixed`: both outcomes occurred.
+
+Where the data comes from:
+
+- A run with `winner_stability_reps >= 2` records it for the winner. Read it with
+  `result.example_consistency()`.
+- A comparison with `repeats >= 2` (`function.compare([...], repeats=3)`) holds it per
+  configuration: `comparison.example_consistency(config_index)` (default `0`). With
+  `repeats=1` no example has two evaluations and `examples` is empty. This one is computed from
+  the in-memory result and is not saved.
+- `traigent results show RESULT_NAME` prints one line when a report was stored:
+  `Repeat outcomes (winner, N reps): A all_pass, B all_fail, C mixed, D errored; all_pass at N/N means a 95% interval of low-high on the pass rate`.
+  If the stored report cannot be read, the line says it was skipped; the command still exits normally.
+
+The report is a dict: `counts` (per label plus `errored`), `examples` (per example id:
+`label`, `attempted`, `passes`, `fails`, `errored`, `pass_rate_low`, `pass_rate_high`), `reps`,
+`config_hash`, `metric`, `threshold`.
+
+How to read it:
+
+- Pass or fail is the per-example `score` (else `accuracy`) against `threshold` (0.5).
+  That is only meaningful for a higher-is-better score in `[0, 1]`. For a lower-is-better or
+  differently scaled metric the labels are not meaningful; check `metric` and `threshold`
+  first and say which rule applied.
+- An attempt that errored (an error on the cell, `success=False`, or no finite score) is
+  neither a pass nor a fail. An example whose errored attempts are at least half of its
+  attempts gets `label: None` and is counted under `errored`, never reported as a clean pass.
+  An example attempted fewer than twice gets nothing.
+- The interval is a 95% Wilson score interval on the pass rate over the scored attempts. With
+  few repeats it is wide even when every attempt passed: `all_pass` at 3/3 is about 0.44 to
+  1.00, at 5/5 about 0.57 to 1.00, at 10/10 about 0.72 to 1.00. Say "passed all 3 attempts",
+  never "always passes". The labels describe what was observed, not a guarantee.
+- It covers only the winning configuration (or the one `config_index` you asked for), and
+  only the examples that were rerun. It says nothing about the configurations that lost.
+
+Where it is stored: in a dedicated field on the local result (`example_consistency_report`),
+saved only to the local result store, and not in `metadata`, so the SDK's uploads, trackers
+and exports never read it. It carries example ids, which can carry customer-chosen text.
+It is not a privacy boundary against your own code: a completion callback receives the whole
+result object. Do not paste it into a hosted service.
+
+What to do with it: `mixed` examples are the unstable ones; look at the example and the
+evaluator before blaming the model. `all_fail` examples are candidates for the regression set
+(see `traigent-dataset-curate`).
+
 ### Configuration Insights
 
 Use `get_optimization_insights(results)` for a first structured pass over top configurations,
@@ -905,7 +959,7 @@ Verify results before applying:
 # Run this only in the disposable candidate process described above.
 results = classify.optimize_sync()
 
-# best_config_margin exists from SDK 0.26.0; getattr keeps this runnable on the 0.24.0 floor (verdict None there)
+# best_config_margin exists from SDK 0.26.0; getattr keeps this runnable on 0.24.0 (verdict None there)
 verdict = (getattr(results, "best_config_margin", None) or {}).get("verdict")
 if results.best_score is None or results.best_score < 0.85:
     print(f"Score {results.best_score} below threshold; candidate not exported")

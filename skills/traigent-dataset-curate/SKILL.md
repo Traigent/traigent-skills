@@ -8,14 +8,14 @@ metadata:
   traigent-stage: dataset
   traigent-maturity: stable
   author: Nimrod
-  version: "1.1.20"
+  version: "1.1.21"
 ---
 
 # Traigent Curate Dataset
 
 ## When to Use
 
-Requires `traigent>=0.24.0`.
+Requires `traigent>=0.34.1`.
 
 Use this skill when you need to build, grow, or audit the examples that Traigent uses to evaluate an optimized function.
 
@@ -114,7 +114,7 @@ Prefer fewer well-labeled examples over many vague examples. Every row should ha
 logs, traces, or labeled rows anywhere in reach — see
 [`references/cold-start.md`](references/cold-start.md) for generating a first eval set
 instead. Read its opening section before offering the path to anyone: it needs
-`traigent>=0.27.0` **and** a backend with `ENABLE_COLD_START_GENERATION` turned on, which
+SDK 0.27.0 or newer **and** a backend with `ENABLE_COLD_START_GENERATION` turned on, which
 is off by default, and it brings no generation technique or verifier of its own. Real
 curated data beats generated data every time, so exhaust this section first.
 
@@ -148,6 +148,100 @@ A prior run that left repaired / generated / excluded row lists (the guided firs
 them under `traigent-runs/`) is this pass already run once: start from what it left open, and
 keep extending its working copy rather than the original.
 
+## Keep the failures: a committed regression set
+
+Requires SDK `0.34.1` or newer.
+
+A regression set is the examples a run got wrong, kept in a file next to your code so a later
+change cannot quietly break an example that used to work. The workflow is
+add, confirm, fix, confirm.
+
+1. Add the failing examples from a saved run.
+
+   ```bash
+   traigent regression add RUN_NAME --dataset eval.jsonl
+   ```
+
+   `RUN_NAME` is a saved result name (as in `traigent results show`). `--dataset` is the
+   original JSONL or JSON the run evaluated. Options: `--dir` (default `tests/regression`),
+   `--mode best_config|all_configs` (default `best_config`: failed in the winner's trials;
+   `all_configs`: failed in every trial), `--threshold` (default `0.5`; a score equal to it
+   passes), `--storage-dir/-d` (default `.traigent`), `--on-id-conflict refuse|replace|keep-both`
+   (default `refuse`).
+
+   The file is `tests/regression/regression.jsonl`, one JSON object per line: `input`,
+   `output`, and `metadata` with `example_id`, `content_digest` and a `regression` block
+   (status, provenance of which run, mode, threshold and configuration digest decided the
+   failure). A new example becomes a row that starts out unconfirmed; one already stored gains a
+   provenance entry instead of a duplicate row. Adding the same saved run again adds nothing.
+   With no failing examples the command prints `No failing examples; regression set unchanged`.
+
+   Ids can be positional (`example_<i>`), so the same id can name different content in
+   different runs. `--on-id-conflict` says what to do when a stored id now names different
+   content: `refuse` writes nothing, `replace` overwrites the stored row (its earlier
+   provenance is kept, marked with the digest of the content it described), `keep-both` stores
+   the new content under a distinct id. A stored row that was edited by hand so its content no
+   longer matches its `content_digest` makes `add` refuse and write nothing, unless
+   `--on-id-conflict replace` is given and every such row is among the examples being added,
+   in which case those rows are replaced.
+
+2. Review the file before you commit it. It holds the example content exactly as it is in your
+   dataset, unredacted, plus the examples' metadata, so a test can rerun the exact example.
+   Nothing is uploaded. Do not commit it to a public repository unless the examples are
+   public. `add` prints a note saying so.
+
+   `add` also writes a sibling lock file, `.regression.jsonl.lock`, while it works, and adds that
+   file name to `tests/regression/.gitignore` (and no other `.gitignore`). Commit
+   `regression.jsonl` and that `.gitignore`; never commit the lock file.
+
+3. Confirm: find out which rows really fail under the configuration you will ship.
+
+   ```bash
+   traigent regression confirm --module agent.py:answer --config config.json
+   ```
+
+   `--module PATH_OR_MODULE:FUNCTION` names the `@traigent.optimize` function to run;
+   `--config` is a JSON file holding one flat object of parameter values (not the wrapper
+   `export_config` writes). Options: `--repeats N` (default 5, at least 2), `--max-cost USD`
+   (stops before more repeats start; exit 4; finished repeats are written only when at least 2
+finished), `--only-id ID`
+   (repeatable), `--dir`. Each row runs `--repeats` times and gets one status:
+
+   | status | meaning |
+   |---|---|
+   | `unconfirmed` | not measured yet, or every attempt errored |
+   | `known_failure` | never seen passing (every scored attempt failed) |
+   | `intermittent` | both outcomes occurred |
+   | `armed` | passed every repeat in one confirm run; from then on a failure is a regression |
+
+   Rows are marked, never deleted. `armed` is sticky: a later failing confirm run does not
+   un-arm a row. If you edit a row's content, its earlier observations stop counting for it.
+   `confirm` writes the file in one atomic rewrite at the end. Review the diff before commit.
+
+4. Fix the agent (prompt, model, parameters, or the example if the example is wrong), then
+   run `confirm` again. A `known_failure` row that now passes every repeat becomes `armed`.
+   Commit the updated file.
+
+5. If an armed row should stop gating, disarm it with a closed reason. This runs nothing.
+
+   ```bash
+   traigent regression confirm --disarm ROW_ID --reason expected_behavior_change
+   ```
+
+   Reasons: `expected_behavior_change`, `example_is_wrong`, `known_flaky`, `other`. Only armed
+   rows can be disarmed; the row returns to `known_failure`. An unknown or non-armed id writes
+   nothing. Do not combine `--disarm` with `--module`, `--config` or `--only-id`.
+
+`confirm` exit codes: 0 done; 1 other failure; 2 bad function, config or options; 3 the file is
+missing, corrupt, or edited by hand (nothing written); 4 stopped early by `--max-cost`.
+Output has counts and ids, never example content. Anything your code or the SDK prints while it
+runs is suppressed and counted on stderr; `--show-output` prints it on stderr and it may
+contain example content.
+
+Keep the claim small: a regression set holds the examples you chose to keep. It shows that those
+examples did not get worse under the repeats you ran, not that the agent is safe. To gate it in CI with
+`traigent regression check`, read [`references/regression-check-ci.md`](references/regression-check-ci.md).
+
 ## JSONL format and holdout discipline
 
 Use one JSON object per line. Give every row a stable, unique top-level `"id"` (assigned once, kept when rows are reordered or edited): the custom-evaluator templates in `traigent-eval-build` require it and validate the whole file before any model call; for an existing id-less file run its `assign_row_ids`. Built-in id-less flows still work. Put model inputs under `input` or `input_data`, the expected answer under `expected_output` or an accepted alias, and non-label context in `metadata`.
@@ -180,7 +274,7 @@ flat `{"input": "...", "output": "..."}` is just this contract with scalar value
 |---|---|---|
 | `input` (or `input_data`) | `example.input_data` | required; the value can be a scalar **or a nested dict**. Called as `func(**input_data)` when it is a dict. |
 | **gold key** (first match) | `example.expected_output` | the value can be a scalar **or a nested dict** (then index it, e.g. `expected["sql"]`). |
-| every **other top-level key** | `example.metadata[<key>]` | this is how a **per-example side field** (e.g. `db_path`) reaches a scorer. A row that carries its own `metadata` object is **merged** into `example.metadata` on `traigent>=0.28.0` (so `example.metadata["split"]` works, and on a key collision the nested value wins over the row's top-level key); on 0.24.0-0.27.0 it lands one level down at `example.metadata["metadata"]["split"]` (Traigent/Traigent#1768). A scorer that must run on both sides of 0.28.0 reads both shapes. |
+| every **other top-level key** | `example.metadata[<key>]` | this is how a **per-example side field** (e.g. `db_path`) reaches a scorer. A row that carries its own `metadata` object is **merged** into `example.metadata` on SDK 0.28.0 or newer (so `example.metadata["split"]` works, and on a key collision the nested value wins over the row's top-level key); on 0.24.0-0.27.0 it lands one level down at `example.metadata["metadata"]["split"]` (Traigent/Traigent#1768). A scorer that must run on both sides of 0.28.0 reads both shapes. |
 
 **Accepted gold-key aliases**, in first-match order (SDK `evaluators/base.py` `_EXPECTED_OUTPUT_FIELDS`):
 `output`, `expected`, `expected_output`, `answer`, `target`, `label`. Pick **one** per row.
@@ -347,7 +441,7 @@ results = answer.optimize_with_guidance(
 
 ## Reflect on Hard Examples (Server-Flagged)
 
-Requires `traigent>=0.24.0`.
+Requires `traigent>=0.34.1`.
 
 Use this after a Traigent run when the server has identified hard, weak, or
 broken examples and the user wants to improve the agent, prompt, skill, or

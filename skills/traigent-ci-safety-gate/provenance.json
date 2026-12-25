@@ -1,6 +1,6 @@
 {
   "schema": "skill-provenance/v1",
-  "doc_hash": "2801c3584e625de0",
+  "doc_hash": "daba2d9751739ca9",
   "reference_hashes": {
     "references/gate-workflow.md": "3c7a8e4099db45ba",
     "references/in-run-safety.md": "5a47cd85dda26146"
@@ -295,6 +295,17 @@
       "doc_before_hash": "e9701f5c650f4f21",
       "doc_after_hash": "2801c3584e625de0",
       "note": "Add an explicit reply duty explaining why the gate uses the holdout, not the tuning rows.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "activate-regression-set-2026-12-25",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-25T00:00:00Z",
+      "doc_before_hash": "2801c3584e625de0",
+      "doc_after_hash": "daba2d9751739ca9",
+      "note": "Activate the parked regression-set and repeat-outcome text: the commands and report ship in traigent 0.34.1 and later.",
       "source_type": "agent"
     }
   ]

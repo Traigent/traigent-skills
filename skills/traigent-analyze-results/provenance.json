@@ -1,6 +1,6 @@
 {
   "schema": "skill-provenance/v1",
-  "doc_hash": "c4f2a9582772903b",
+  "doc_hash": "ff0b56442d0b5aa9",
   "reference_hashes": {
     "references/convergence-patterns.md": "793c3c1c2f20e5ad",
     "references/economics-characterization.v0.md": "e6df1645696c6290",
@@ -572,6 +572,17 @@
       "doc_before_hash": "9ed3641b156e16f2",
       "doc_after_hash": "c4f2a9582772903b",
       "note": "Argon r5: stub scope and responses API, wilson/row-id guards, sync recovery access paths.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "activate-regression-set-2026-12-25",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-25T00:00:00Z",
+      "doc_before_hash": "c4f2a9582772903b",
+      "doc_after_hash": "ff0b56442d0b5aa9",
+      "note": "Activate the parked regression-set and repeat-outcome text: the commands and report ship in traigent 0.34.1 and later.",
       "source_type": "agent"
     }
   ]

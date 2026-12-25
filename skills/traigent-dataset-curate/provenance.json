@@ -1,10 +1,11 @@
 {
   "schema": "skill-provenance/v1",
-  "doc_hash": "61bca69fe6a396da",
+  "doc_hash": "dc992e40ff358c55",
   "reference_hashes": {
-    "references/cold-start.md": "1ef8f133212b9415",
+    "references/cold-start.md": "3d1b9f7c261c6b23",
     "references/dataset-recipes.md": "9d8241482ef42e2c",
-    "references/economics-characterization.v0.md": "e6df1645696c6290"
+    "references/economics-characterization.v0.md": "e6df1645696c6290",
+    "references/regression-check-ci.md": "2080d3187e7542a7"
   },
   "entries": [
     {
@@ -384,6 +385,17 @@
       "doc_before_hash": "2ccfdb3545fdf8a3",
       "doc_after_hash": "61bca69fe6a396da",
       "note": "Teach the project-addressed dataset example and run insight requests.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "activate-regression-set-2026-12-25",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-25T00:00:00Z",
+      "doc_before_hash": "61bca69fe6a396da",
+      "doc_after_hash": "dc992e40ff358c55",
+      "note": "Activate the parked regression-set and repeat-outcome text: the commands and report ship in traigent 0.34.1 and later.",
       "source_type": "agent"
     }
   ]
