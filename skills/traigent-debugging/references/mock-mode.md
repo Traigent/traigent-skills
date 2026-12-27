@@ -222,7 +222,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install "traigent[dev]>=0.24.0"
+      - run: pip install "traigent[dev]>=0.34.1"
       - run: pytest tests/
 ```
 
