@@ -22,7 +22,7 @@ from conftest import (
     recorded_argv,
     run_tier2,
 )
-from tier2_fake_backend import FakeBackend, LOCAL_SESSION_ID, PROJECT_ID, RUN_ID
+from tier2_fake_backend import FakeBackend, LOCAL_SESSION_ID, PROJECT_ID, RESULTS_ROW_CANARY, RUN_ID, RUN_REF
 
 
 def receipt_rows(path: Path) -> list[tuple[str, str, int | None]]:
@@ -69,7 +69,7 @@ def test_the_empty_log_is_not_vacuous(
         )
         assert completed.returncode == 0, completed.stderr
         assert log_rows(backend) == [
-            ("GET", f"/api/v1beta/projects/{PROJECT_ID}/analytics/runs/{RUN_ID}/evaluator-quality", 200)
+            ("GET", f"/api/v1/projects/{PROJECT_ID}/analytics/runs/{RUN_ID}/evaluator-quality", 200)
         ]
 
 
@@ -99,13 +99,14 @@ def test_two_approvals_touch_exactly_their_two_endpoints(
             "--backend-url", backend.url,
             "--run-id", RUN_ID, "--project-id", PROJECT_ID,
             "--approve", "evaluator-quality",
+            "--run-ref", RUN_REF,
             "--approve", "decision-brief",
             "--receipt", str(receipt),
         )
         assert completed.returncode == 0, completed.stderr
         assert log_rows(backend) == [
-            ("GET", f"/api/v1beta/projects/{PROJECT_ID}/analytics/runs/{RUN_ID}/evaluator-quality", 200),
-            ("GET", f"/api/v1beta/projects/{PROJECT_ID}/analytics/runs/{RUN_ID}/decision-payload", 200),
+            ("GET", f"/api/v1/projects/{PROJECT_ID}/analytics/runs/{RUN_ID}/evaluator-quality", 200),
+            ("GET", f"/api/v1/projects/{PROJECT_ID}/experiment-runs/{RUN_REF}/decision-payload", 200),
         ]
         assert receipt_rows(receipt) == log_rows(backend)
 
@@ -139,7 +140,7 @@ def test_example_scoring_reads_and_stops_when_nothing_is_computed(
             "--receipt", str(receipt),
         )
         assert completed.returncode == 0, completed.stderr
-        base = f"/api/v1/analytics/example-scoring/{RUN_ID}"
+        base = f"/api/v1/projects/{PROJECT_ID}/example-scoring/{RUN_ID}"
         assert log_rows(backend) == [("GET", f"{base}/summary", 200)]
         assert backend.compute_calls == 0
         assert receipt_rows(receipt) == log_rows(backend)
@@ -179,7 +180,7 @@ def test_example_scoring_reads_dataset_quality_only_when_results_exist(
             "--approve", "example-scoring",
         )
         assert completed.returncode == 0, completed.stderr
-        base = f"/api/v1/analytics/example-scoring/{RUN_ID}"
+        base = f"/api/v1/projects/{PROJECT_ID}/example-scoring/{RUN_ID}"
         assert log_rows(backend) == [
             ("GET", f"{base}/summary", 200),
             ("GET", f"{base}/dataset-quality", 200),
@@ -199,6 +200,7 @@ def test_a_local_session_id_is_reported_as_a_404_not_as_a_finding(
             "--approve", "evaluator-quality",
             "--approve", "example-insights",
             "--approve", "example-scoring",
+            "--run-ref", "experiment_run_" + "f" * 32,
             "--approve", "decision-brief",
         )
         assert completed.returncode == 0, completed.stderr
@@ -315,8 +317,8 @@ def test_list_runs_reports_completed_runs_newest_first(
         assert completed.returncode == 0, completed.stderr
         assert [(method, path) for method, path, _ in log_rows(backend)] == [
             ("GET", f"/api/v1beta/projects/{PROJECT_ID}/experiments?limit=10"),
-            ("GET", f"/api/v1/projects/{PROJECT_ID}/experiment-runs/"
-                    "cbb7bf81-06cb-4677-aa82-19bf8627afab/runs"),
+            ("GET", f"/api/v1/projects/{PROJECT_ID}/experiment-runs"
+                    "?experiment_id=cbb7bf81-06cb-4677-aa82-19bf8627afab"),
         ]
     # The verbatim body is relayed in full, running rows included; the summary
     # the user acts on offers only the runs a check can actually read, with the
@@ -711,3 +713,146 @@ def test_a_stored_all_clear_over_an_attention_area_is_stale(
         assert (subject in card) == (subject in STALE_AREAS[how]), (subject, card)
     if how in {"edited_knob", "restamped_kwargs_report"}:
         assert "read through a mapping the parser cannot follow" in card
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [RUN_ID, "run_12345678", "experiment_run_" + "A" * 32, "experiment_run_abc",
+     "../x", "experiment_run_" + "0" * 33, ""],
+)
+def test_a_value_that_is_not_a_run_reference_sends_nothing(
+    bad: str, healthy_tier1: Path, sentinel_key: str
+) -> None:
+    with FakeBackend() as backend:
+        completed = run_tier2(
+            "--from-audit", str(healthy_tier1),
+            "--backend-url", backend.url,
+            "--run-ref", bad, "--project-id", PROJECT_ID,
+            "--approve", "decision-brief",
+        )
+    assert completed.returncode == 2
+    assert "--run-ref" in completed.stderr
+    assert backend.log == []
+
+
+def test_the_decision_brief_with_neither_reference_nor_run_id_sends_nothing(
+    healthy_tier1: Path, sentinel_key: str
+) -> None:
+    with FakeBackend() as backend:
+        completed = run_tier2(
+            "--from-audit", str(healthy_tier1),
+            "--backend-url", backend.url,
+            "--project-id", PROJECT_ID,
+            "--approve", "decision-brief",
+        )
+    assert completed.returncode == 2
+    assert backend.log == []
+
+
+LOOKUP_REQUEST = (
+    f"/api/v1/projects/{PROJECT_ID}/experiment-runs/{RUN_ID}/results?per_page=1"
+)
+BRIEF_REQUEST = (
+    f"/api/v1/projects/{PROJECT_ID}/experiment-runs/{RUN_REF}/decision-payload"
+)
+
+
+@pytest.mark.parametrize(
+    "given, expected",
+    [
+        (("--run-id", RUN_ID), [LOOKUP_REQUEST, BRIEF_REQUEST]),
+        (("--run-ref", RUN_REF), [BRIEF_REQUEST]),
+        (("--run-id", RUN_ID, "--run-ref", RUN_REF), [BRIEF_REQUEST]),
+    ],
+)
+def test_the_brief_sends_exactly_the_requests_its_card_named(
+    given: tuple, expected: list, healthy_tier1: Path, sentinel_key: str,
+    tmp_path: Path,
+) -> None:
+    receipt = tmp_path / "receipt.json"
+    common = (
+        "--from-audit", str(healthy_tier1), "--project-id", PROJECT_ID, *given,
+    )
+    with FakeBackend() as backend:
+        offered = run_tier2(*common, "--backend-url", backend.url)
+        card = offered.stdout.split("APPROVAL CARD — decision-brief")[1]
+        card = card.split("APPROVAL CARD")[0]
+        assert backend.log == []
+        completed = run_tier2(
+            *common, "--backend-url", backend.url,
+            "--approve", "decision-brief", "--receipt", str(receipt),
+        )
+        assert completed.returncode == 0, completed.stderr
+        assert [path for _, path, _ in log_rows(backend)] == expected
+        assert receipt_rows(receipt) == log_rows(backend)
+
+    assert RESULTS_ROW_CANARY not in completed.stdout + completed.stderr
+    assert RESULTS_ROW_CANARY not in receipt.read_text(encoding="utf-8")
+    what_runs = next(
+        line for line in card.splitlines() if line.startswith("What runs")
+    )
+    assert what_runs.count("GET /api/") == len(expected)
+    assert ("/results?per_page=1" in what_runs) is (len(expected) == 2)
+    assert "decision-payload" in what_runs
+    invocation = next(
+        line for line in card.splitlines() if line.startswith("Approve with")
+    )
+    assert ("--run-ref" in invocation) is (len(expected) == 1)
+
+
+@pytest.mark.parametrize(
+    "run_ref, message",
+    [
+        (None, "predates run references"),
+        ("not-a-reference", "no valid run reference"),
+        (RUN_REF + "/../x", "no valid run reference"),
+    ],
+)
+def test_no_usable_reference_stops_after_one_request(
+    run_ref: object, message: str, healthy_tier1: Path, sentinel_key: str
+) -> None:
+    with FakeBackend(run_ref=run_ref) as backend:
+        completed = run_tier2(
+            "--from-audit", str(healthy_tier1),
+            "--backend-url", backend.url,
+            "--run-id", RUN_ID, "--project-id", PROJECT_ID,
+            "--approve", "decision-brief",
+        )
+        assert completed.returncode == 0, completed.stderr
+        assert [path for _, path, _ in log_rows(backend)] == [LOOKUP_REQUEST]
+    explanation = next(
+        line for line in completed.stdout.splitlines() if message in line
+    )
+    assert "Nothing more was" in completed.stdout
+    assert RUN_ID not in explanation
+
+
+def test_an_unknown_run_is_a_404_and_stops_the_brief(
+    healthy_tier1: Path, sentinel_key: str
+) -> None:
+    other = "00000000-0000-4000-8000-000000000404"
+    with FakeBackend() as backend:
+        completed = run_tier2(
+            "--from-audit", str(healthy_tier1),
+            "--backend-url", backend.url,
+            "--run-id", other, "--project-id", PROJECT_ID,
+            "--approve", "decision-brief",
+        )
+        assert log_rows(backend) == [
+            ("GET", LOOKUP_REQUEST.replace(RUN_ID, other), 404)
+        ]
+    assert "HTTP 404" in completed.stdout
+
+
+def test_a_failed_reference_lookup_stops_the_brief(
+    healthy_tier1: Path, sentinel_key: str
+) -> None:
+    with FakeBackend(error_status=500) as backend:
+        completed = run_tier2(
+            "--from-audit", str(healthy_tier1),
+            "--backend-url", backend.url,
+            "--run-id", RUN_ID, "--project-id", PROJECT_ID,
+            "--approve", "decision-brief",
+        )
+        assert [path for _, path, _ in log_rows(backend)] == [LOOKUP_REQUEST]
+    assert "HTTP 500" in completed.stdout

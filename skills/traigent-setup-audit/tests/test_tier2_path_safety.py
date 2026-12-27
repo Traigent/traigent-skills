@@ -22,7 +22,7 @@ import json
 from pathlib import Path
 
 from conftest import run_tier2
-from tier2_fake_backend import FakeBackend, HOSTILE_EXPERIMENT_ID, PROJECT_ID, RUN_ID
+from tier2_fake_backend import FakeBackend, HOSTILE_EXPERIMENT_ID, PROJECT_ID, RUN_ID, RUN_REF
 
 TRAVERSAL_RUN_ID = "../../../../api/v1/admin/secrets"
 
@@ -99,10 +99,10 @@ def test_a_hostile_experiment_id_cannot_leave_its_endpoint(
         # One segment, still inside the endpoint the card named: every `/` in the
         # hostile id is encoded, so it cannot introduce a path boundary.
         assert paths[1] == (
-            f"/api/v1/projects/{PROJECT_ID}/experiment-runs/"
-            "..%2F..%2F..%2F..%2Fapi%2Fv1%2Fadmin%2Fsecrets/runs"
+            f"/api/v1/projects/{PROJECT_ID}/experiment-runs"
+            "?experiment_id=..%2F..%2F..%2F..%2Fapi%2Fv1%2Fadmin%2Fsecrets"
         )
-        assert paths[1].count("/") == 7
+        assert paths[1].count("/") == 5
         assert "/admin/secrets" not in paths[1]
         # The receipt is the record of what was sent, so it must equal the log.
         assert receipt_rows(receipt) == log_rows(backend)
@@ -121,7 +121,7 @@ def test_a_bare_dot_segment_from_the_server_cannot_climb(
         )
         assert completed.returncode == 0, completed.stderr
         paths = [row["path"] for row in backend.log]
-        assert paths[1] == f"/api/v1/projects/{PROJECT_ID}/experiment-runs/%2E%2E/runs"
+        assert paths[1] == f"/api/v1/projects/{PROJECT_ID}/experiment-runs?experiment_id=%2E%2E"
 
 
 def test_the_receipt_records_the_path_that_was_sent(
@@ -135,6 +135,7 @@ def test_the_receipt_records_the_path_that_was_sent(
             "--backend-url", backend.url,
             "--run-id", RUN_ID, "--project-id", PROJECT_ID,
             "--approve", "evaluator-quality",
+            "--run-ref", RUN_REF,
             "--approve", "decision-brief",
             "--receipt", str(receipt),
         )

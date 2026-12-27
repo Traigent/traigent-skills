@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from conftest import run_tier2
-from tier2_fake_backend import EXPERIMENT_ID, FakeBackend, PROJECT_ID, RUN_ID
+from tier2_fake_backend import EXPERIMENT_ID, FakeBackend, PROJECT_ID, RUN_ID, RUN_REF
 from urllib.parse import urlsplit
 
 
@@ -26,6 +26,7 @@ def test_every_request_carries_the_api_key_header_and_the_sdk_user_agent(
             "--approve", "evaluator-quality",
             "--approve", "example-insights",
             "--approve", "example-scoring",
+            "--run-ref", RUN_REF,
             "--approve", "decision-brief",
         )
         assert completed.returncode == 0, completed.stderr
@@ -89,10 +90,10 @@ def test_every_request_url_the_script_builds_is_pinned(
 ) -> None:
     """The exact path of every request, against the ORIGIN as the base URL.
 
-    Observed 2026-09-13: `BackendAnalyticsClient` and `traigent plan` take the
-    ORIGIN (no `/api/v1`), while `ExampleInsightsClient` takes the `/api/v1`
-    base. This script uses raw httpx and builds full `/api/v1/...` paths onto the
-    origin, so the whole set is pinned here rather than left to convention.
+    `BackendAnalyticsClient`, `ExampleInsightsClient` and `traigent plan` take the
+    ORIGIN (no `/api/v1`). This script uses raw httpx and builds full
+    `/api/v1/...` paths onto the origin, so the whole set is pinned here rather
+    than left to convention.
     """
     with FakeBackend(computed=True) as backend:
         completed = run_tier2(
@@ -103,18 +104,19 @@ def test_every_request_url_the_script_builds_is_pinned(
             "--approve", "evaluator-quality",
             "--approve", "example-insights",
             "--approve", "example-scoring",
+            "--run-ref", RUN_REF,
             "--approve", "decision-brief",
             "--approve", "list-runs",
         )
         assert completed.returncode == 0, completed.stderr
         assert [row["path"] for row in backend.log] == [
-            f"/api/v1beta/projects/{PROJECT_ID}/analytics/runs/{RUN_ID}/evaluator-quality",
-            f"/api/v1beta/projects/{PROJECT_ID}/analytics/runs/{RUN_ID}/example-insights",
-            f"/api/v1/analytics/example-scoring/{RUN_ID}/summary",
-            f"/api/v1/analytics/example-scoring/{RUN_ID}/dataset-quality",
-            f"/api/v1beta/projects/{PROJECT_ID}/analytics/runs/{RUN_ID}/decision-payload",
+            f"/api/v1/projects/{PROJECT_ID}/analytics/runs/{RUN_ID}/evaluator-quality",
+            f"/api/v1/projects/{PROJECT_ID}/analytics/runs/{RUN_ID}/example-insights",
+            f"/api/v1/projects/{PROJECT_ID}/example-scoring/{RUN_ID}/summary",
+            f"/api/v1/projects/{PROJECT_ID}/example-scoring/{RUN_ID}/dataset-quality",
+            f"/api/v1/projects/{PROJECT_ID}/experiment-runs/{RUN_REF}/decision-payload",
             f"/api/v1beta/projects/{PROJECT_ID}/experiments?limit=10",
-            f"/api/v1/projects/{PROJECT_ID}/experiment-runs/{EXPERIMENT_ID}/runs",
+            f"/api/v1/projects/{PROJECT_ID}/experiment-runs?experiment_id={EXPERIMENT_ID}",
         ]
         # Never a doubled prefix, whatever the base URL was.
         assert not any("/api/v1/api/v1" in row["path"] for row in backend.log)

@@ -8,7 +8,7 @@ metadata:
   traigent-stage: evaluation
   traigent-maturity: stable
   author: Nimrod
-  version: "1.1.15"
+  version: "1.1.16"
 ---
 
 # Evaluator Audit
@@ -70,7 +70,7 @@ run's independent correctness signal — execution match, unit-test pass, or exa
 the task allows one. Choosing a task shape that admits such a signal is the single biggest
 thing you control here.
 
-The verdict is read through `GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/evaluator-quality` (viewer
+The verdict is read through `GET /api/v1/projects/{project_id}/analytics/runs/{run_id}/evaluator-quality` (viewer
 role; the project is explicit), which returns a deliberately coarse projection: a verdict, opaque evaluator identifiers,
 and a bounded confidence figure. Internal detail is not returned — do not attempt to
 reconstruct it or to reimplement the audit client-side.

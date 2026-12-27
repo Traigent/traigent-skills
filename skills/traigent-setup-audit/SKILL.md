@@ -8,7 +8,7 @@ metadata:
   traigent-stage: front-door
   traigent-maturity: experimental
   author: Nimrod
-  version: "0.2.8"
+  version: "0.2.10"
 ---
 
 # Traigent Setup Audit
@@ -301,7 +301,7 @@ python3 <skill-dir>/scripts/tier2_checks.py \
 
 Exit code is `0` whenever the approved checks ran, whatever they returned, and
 `2` on a usage error — an unknown check id, a run-dependent check with no
-`--run-id`, a project-addressed check with no `--project-id`, `plan` with no `--cost-limit`, a `--cost-limit` or `--timeout` that
+`--run-id` (`decision-brief` accepts `--run-ref` instead), a `--run-ref` that is not `experiment_run_` plus 32 lowercase hex characters, a project-addressed check with no `--project-id`, `plan` with no `--cost-limit`, a `--cost-limit` or `--timeout` that
 is not a finite number above zero, a `--max-trials` below 1, a missing key, a
 backend check with no `traigent` distribution installed, `model-ids` or `plan`
 with no `traigent` executable on PATH, or a plaintext backend URL. Nothing is
@@ -345,11 +345,11 @@ nothing runs until `--approve` names it.
 |---|---|---|---|---|
 | `model-ids` | are my declared model ids real? | `traigent models --provider <provider> --check <model-id> --json`, once per declared id (provider inferred from the id prefix; an id that matches none is skipped with a line, never guessed) | a provider key, and the `traigent` CLI on PATH | $0; egress goes to the provider, not to Traigent |
 | `plan` | what should my first run be? | `traigent plan --backend-url <url> --task-description <text> --dataset-size <n> --has-holdout/--no-holdout --objective <objective> --max-trials <n> --cost-limit <usd> --json` | a key, the `traigent` CLI on PATH, and a finite `--cost-limit` above zero | $0 read |
-| `evaluator-quality` | is my scorer reliable on real model output? | `GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/evaluator-quality` | `--run-id`, `--project-id` | $0 read |
-| `example-insights` | which rows are mislabelled, redundant or too hard? | `GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/example-insights` | `--run-id`, `--project-id` | $0 read |
-| `example-scoring` | has per-example scoring already been computed? | `GET /api/v1/analytics/example-scoring/{run_id}/summary`, and `GET /api/v1/analytics/example-scoring/{run_id}/dataset-quality` **only if** the summary says `computed: true` | `--run-id` | $0 read; no compute is requested |
-| `decision-brief` | what should I do next, given my own numbers? | `GET /api/v1beta/projects/{project_id}/analytics/runs/{run_id}/decision-payload` | `--run-id`, `--project-id` | $0 read |
-| `list-runs` | which completed portal runs do I already have? | `GET /api/v1beta/projects/{project_id}/experiments`, then `GET /api/v1/projects/{project_id}/experiment-runs/{experiment_id}/runs` per experiment | `--list-runs`, `--project-id` | $0 read |
+| `evaluator-quality` | is my scorer reliable on real model output? | `GET /api/v1/projects/{project_id}/analytics/runs/{run_id}/evaluator-quality` | `--run-id`, `--project-id` | $0 read |
+| `example-insights` | which rows are mislabelled, redundant or too hard? | `GET /api/v1/projects/{project_id}/analytics/runs/{run_id}/example-insights` | `--run-id`, `--project-id` | $0 read |
+| `example-scoring` | has per-example scoring already been computed? | `GET /api/v1/projects/{project_id}/example-scoring/{run_id}/summary`, and `GET /api/v1/projects/{project_id}/example-scoring/{run_id}/dataset-quality` **only if** the summary says `computed: true` | `--run-id`, `--project-id` | $0 read; no compute is requested |
+| `decision-brief` | what should I do next, given my own numbers? | `GET /api/v1/projects/{project_id}/experiment-runs/{experiment_run_ref}/decision-payload`; with `--run-id` and no `--run-ref`, `GET /api/v1/projects/{project_id}/experiment-runs/{run_id}/results?per_page=1` first, to read that reference (nothing else in the answer is shown) | `--run-id` or `--run-ref` (the run's public `experiment_run_` reference), `--project-id` | $0 read |
+| `list-runs` | which completed portal runs do I already have? | `GET /api/v1beta/projects/{project_id}/experiments`, then `GET /api/v1/projects/{project_id}/experiment-runs?experiment_id={experiment_id}` per experiment | `--list-runs`, `--project-id` | $0 read |
 | `bounded-run` | does tuning move the score, and which knob? | **nothing here.** The card hands over to `traigent-optimize-run` (mock dry-run first) and you return with `--run-id` | knobs the body reads, a dataset, a scorer | real provider spend |
 | `stop-here` | is the honest next move to stop? | nothing at all | nothing | $0 |
 
@@ -366,7 +366,7 @@ enforceable charging boundary for it; a successful read establishes neither.
 
 ### Most of these need a completed run first — and that is not enough
 
-Four checks read a run the service already holds, and three of them (all but `example-scoring`) address it under one project, so they also need `--project-id` (the portal project that owns the run; it is never guessed or taken from a default). Without `--run-id` their cards
+Four checks read a run the service already holds, and all four address it under one project, so they also need `--project-id` (the portal project that owns the run; it is never guessed or taken from a default). Without `--run-id` their cards
 are printed with the dependency stated plainly rather than hidden: pass
 `--list-runs` and approve `list-runs` to find an existing run id, or hand over to
 `traigent-optimize-run` to produce one. A completed run is **necessary and not
@@ -392,12 +392,12 @@ and runs and the key travels to get it. Approved, it lists every **completed**
 portal run newest first with its project id, experiment id, experiment name and
 description, status, `completed_at`, and configuration-run count — enough to pick
 the intended run rather than the most recent one. **Nothing is auto-selected:**
-you pass the one you chose as `--run-id`. Silently taking the newest run means
+you pass the one you chose as `--run-id`. `decision-brief` is addressed by the run's public reference, which this listing may not carry: given only `--run-id`, it reads the reference first and then the brief, and the card names both requests. With `--run-ref` it sends one request. A run that predates references has no decision brief to read; the check says so and requests nothing more. Silently taking the newest run means
 silently analysing someone else's experiment.
 
 A **local session id is not a portal run id.** The `tv0_…` id and the
 `optimization_id` in a local session file return 404 on every analytics endpoint;
-only the `run_id` from `GET /api/v1/projects/{project_id}/experiment-runs/{experiment_id}/runs` works.
+only the `run_id` from `GET /api/v1/projects/{project_id}/experiment-runs?experiment_id={experiment_id}` works.
 The listing asks for at most 10 experiments and prints how many came back, so a
 full page is reported as possibly incomplete rather than as the whole account.
 
@@ -413,12 +413,12 @@ distribution name, a slash and the installed version — because the portal's ed
 refuses the standard-library default with HTTP 403 (`error code: 1010`) before
 the service ever sees it.
 
-**Base URLs differ by client, and getting it wrong fails quietly-ish:**
+**Every client takes the origin as its base URL:**
 
-| Caller | Base URL to give it | What the other one does |
+| Caller | Base URL to give it | What goes wrong otherwise |
 |---|---|---|
 | this skill's Tier 2 script, `BackendAnalyticsClient`, `traigent plan --backend-url` | the **origin**: `https://portal.traigent.ai`, no `/api/v1` | with `/api/v1` the path doubles and `traigent plan` 404s |
-| `ExampleInsightsClient` (the SDK class the dataset skill uses) | the **`/api/v1` base** | with the origin the version prefix is missing from the path it builds, and the request gets 405 |
+| `ExampleInsightsClient` (the SDK class the dataset skill uses; SDK `0.37.0` or newer) | the **origin**, plus `project_id` or `TRAIGENT_PROJECT_ID` | with `/api/v1` it raises `ValueError`; without a project the request is refused before it is sent |
 
 Tier 2 takes the origin and refuses a `--backend-url` carrying a path, rather
 than silently repairing it — the same URL is what you paste into the other

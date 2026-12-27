@@ -100,7 +100,7 @@ skills:
     # the `traigent local sync` command taught below ships in traigent>=0.20.0.
     min_sdk_version: "0.24.0"
     backend_prefixes:
-      - /api/v1/experiment-groups
+      - /api/v1/projects/{project_id}/experiment-groups
     modules:
       - traigent.api.types
       - traigent.core.optimized_function
@@ -155,6 +155,10 @@ skills:
       # skill text states the 0.31.0 requirement in prose next to it.
       TRAIGENT_COST_PREFLIGHT_MOCK_EXEMPT: "0.31.0"
     min_sdk_version: "0.24.0"
+    python_version_floors:
+      # ExampleInsightsClient takes the origin and project_id from 0.37.0;
+      # the reference states the requirement in prose next to the example.
+      references/insights-and-iteration.md: "0.37.0"
     backend_prefixes:
       - /api/v1beta/projects
     modules:
@@ -199,13 +203,13 @@ skills:
     # `traigent regression` and the repeat-outcome report taught here ship in
     # traigent>=0.34.1 (the first PyPI release with them). CLI facts have no
     # per-file floor, so the whole skill is floored.
-    min_sdk_version: "0.34.1"
+    # SKILL.md's ExampleInsightsClient example passes the origin and project_id,
+    # which 0.35.0 does not accept; SKILL.md cannot carry a per-file floor.
+    min_sdk_version: "0.37.0"
     backend_prefixes:
       - /api/v1/datasets
       - /api/v1/projects
       - /api/v1beta/projects
-      - /api/v1/analytics/example-scoring
-      - /api/v1/analytics/experiments
       # references/cold-start.md teaches POST /api/v1/guidance/cold-start-plan as
       # the backend half of build_cold_start_eval_set. Declaring the prefix makes
       # that endpoint claim blocking against the route snapshot instead of an
@@ -254,6 +258,7 @@ skills:
       # SKILL.md, which stays unfloored.
       references/task-type.md: "0.28.0"
     backend_prefixes:
+      - /api/v1/projects
       - /api/v1beta/projects
     modules:
       - traigent.api.decorators
@@ -288,10 +293,14 @@ skills:
   # consolidation.
   traigent-analyze-guidance:
     min_sdk_version: "0.21.3"
+    python_version_floors:
+      # ExampleInsightsClient takes the origin and project_id from 0.37.0;
+      # the reference states the requirement in prose.
+      references/example-insights.md: "0.37.0"
     backend_prefixes:
       - /api/v1beta/projects
       - /api/v1/optimization-comparisons
-      - /api/v1/analytics/example-scoring
+      - /api/v1/projects
     modules:
       - traigent.api.decorators
       - traigent.core.optimized_function
@@ -351,7 +360,6 @@ skills:
     # experiments listing and the experiment-runs listing that turn an experiment
     # into the portal run id every reader needs.
     backend_prefixes:
-      - /api/v1/analytics/example-scoring
       - /api/v1/projects
       - /api/v1beta/projects
     sdk_paths:

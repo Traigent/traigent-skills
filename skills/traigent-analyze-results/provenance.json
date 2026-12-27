@@ -1,10 +1,10 @@
 {
   "schema": "skill-provenance/v1",
-  "doc_hash": "ff0b56442d0b5aa9",
+  "doc_hash": "7debd3159512505f",
   "reference_hashes": {
     "references/convergence-patterns.md": "793c3c1c2f20e5ad",
     "references/economics-characterization.v0.md": "e6df1645696c6290",
-    "references/mcp-analytics-tools.md": "27bad3ec0dd24a47",
+    "references/mcp-analytics-tools.md": "ad90f7712802635b",
     "references/optimization-result-api.md": "0c7713bc50c16758"
   },
   "entries": [
@@ -583,6 +583,46 @@
       "doc_before_hash": "c4f2a9582772903b",
       "doc_after_hash": "ff0b56442d0b5aa9",
       "note": "Activate the parked regression-set and repeat-outcome text: the commands and report ship in traigent 0.34.1 and later.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "run-reference-for-report-and-brief-tools-2026-12-22",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-22T00:00:00Z",
+      "note": "The run report and decision brief MCP tools are passed the run's public experiment_run_ref; say how to get it from a run id.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "experiment-group-project-address-2026-12-22",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-22T00:00:00Z",
+      "note": "Cohort view teaches the project address of one experiment group and cursor paging of its configuration runs.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "project-addresses-combined-2026-12-24",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-24T00:00:00Z",
+      "doc_before_hash": "ff0b56442d0b5aa9",
+      "doc_after_hash": "bca87e8c89023348",
+      "note": "Combines the project address edits; the entries above without hashes record each of them.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "floor-sdk-0-37-0-2026-12-25",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-25T00:00:00Z",
+      "doc_before_hash": "bca87e8c89023348",
+      "doc_after_hash": "7debd3159512505f",
+      "note": "Name SDK 0.37.0 as the first release for the project-addressed client calls.",
       "source_type": "agent"
     }
   ]

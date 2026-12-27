@@ -1,6 +1,6 @@
 # Check the regression set in CI (`traigent regression check`)
 
-Requires `traigent>=0.34.1`.
+Requires `traigent>=0.37.0`.
 
 REGRESSION SET: re-run the armed rows of the committed regression set and fail the job when
 one of them now fails.
