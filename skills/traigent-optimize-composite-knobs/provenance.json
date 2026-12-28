@@ -1,6 +1,6 @@
 {
   "schema": "skill-provenance/v1",
-  "doc_hash": "d15b311226e8189b",
+  "doc_hash": "abdf1d5e99a51da7",
   "reference_hashes": {
     "references/advanced-recipes.md": "8b80485ca22dc7f3",
     "references/pattern-catalog.md": "9def7ed36550a8df",
@@ -166,6 +166,17 @@
       "doc_before_hash": "7854d6ae38719f5f",
       "doc_after_hash": "d15b311226e8189b",
       "note": "Router fitness: escalation must help the selected subset; historical prototype figures removed.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "composite-result-check-2026-12-29",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-29T00:00:00Z",
+      "doc_before_hash": "d15b311226e8189b",
+      "doc_after_hash": "abdf1d5e99a51da7",
+      "note": "Quick Start checks result_kind before returning, so a failed stage fails the example instead of scoring the text \"None\" (#516).",
       "source_type": "agent"
     }
   ]

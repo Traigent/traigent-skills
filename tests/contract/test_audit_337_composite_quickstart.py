@@ -53,15 +53,12 @@ def _quickstart_block() -> str:
     return blocks[0]
 
 
-@pytest.fixture()
-def trials(tmp_path: Path, sdk_version_label: str) -> list[dict]:
-    if sdk_version_label != "develop" and Version(sdk_version_label) < Version("0.27.0"):
-        pytest.skip("Quick Start behaviour verified on SDK 0.27.0+")
+def _run_driver(tmp_path: Path, driver: str) -> subprocess.CompletedProcess[str]:
     (tmp_path / "quickstart.py").write_text(_quickstart_block(), encoding="utf-8")
-    (tmp_path / "driver.py").write_text(DRIVER, encoding="utf-8")
+    (tmp_path / "driver.py").write_text(driver, encoding="utf-8")
     env = _offline_mock_env()
     env["HOME"] = str(tmp_path)
-    completed = subprocess.run(
+    return subprocess.run(
         [sys.executable, "driver.py"],
         cwd=tmp_path,
         env=env,
@@ -70,6 +67,13 @@ def trials(tmp_path: Path, sdk_version_label: str) -> list[dict]:
         timeout=180,
         check=False,
     )
+
+
+@pytest.fixture()
+def trials(tmp_path: Path, sdk_version_label: str) -> list[dict]:
+    if sdk_version_label != "develop" and Version(sdk_version_label) < Version("0.27.0"):
+        pytest.skip("Quick Start behaviour verified on SDK 0.27.0+")
+    completed = _run_driver(tmp_path, DRIVER)
     assert completed.returncode == 0, completed.stdout + completed.stderr
     line = next(
         row for row in completed.stdout.splitlines() if row.startswith("TRIALS_JSON=")
@@ -104,3 +108,35 @@ def test_every_quick_start_tuned_variable_is_a_lever(trials: list[dict]) -> None
 def test_quick_start_states_the_multi_sample_requirement() -> None:
     text = SKILL.read_text(encoding="utf-8")
     assert "must return more than one sample" in text
+
+
+STAGE_FAILURE_DRIVER = """
+import quickstart
+from traigent.knobs.runtime import StageRunner
+
+
+def fail(_item):
+    raise ConnectionError("provider down")
+
+
+quickstart._stage = lambda outputs: StageRunner(
+    run=fail, key_fn=lambda x: x, samples=len(outputs)
+)
+try:
+    returned = quickstart.answer("route me")
+except RuntimeError as exc:
+    print("RAISED=" + str(exc))
+else:
+    print("RETURNED=" + repr(returned))
+"""
+
+
+def test_quick_start_fails_the_example_when_a_stage_fails(
+    tmp_path: Path, sdk_version_label: str
+) -> None:
+    if sdk_version_label != "develop" and Version(sdk_version_label) < Version("0.27.0"):
+        pytest.skip("Quick Start behaviour verified on SDK 0.27.0+")
+    completed = _run_driver(tmp_path, STAGE_FAILURE_DRIVER)
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    assert "RAISED=composite produced no output" in completed.stdout, completed.stdout
+    assert "provider down" in completed.stdout, completed.stdout
