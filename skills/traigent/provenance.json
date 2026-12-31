@@ -1,6 +1,6 @@
 {
   "schema": "skill-provenance/v1",
-  "doc_hash": "036b8bfd7caf1b90",
+  "doc_hash": "e7fb6bdb852bfd45",
   "entries": [
     {
       "edit_id": "router-entry-75-2026-10-08",
@@ -154,6 +154,17 @@
       "doc_before_hash": "92c34a175335314e",
       "doc_after_hash": "036b8bfd7caf1b90",
       "note": "Stress test before release: stop when an owner skill is missing; make no service call while detecting the state; name the agent in every checkpoint row; keep raw error text out of blocked rows; count the dry run as free only when mock mode covers the client; recognise a JavaScript agent by its files; route guided first runs and paid runs missing from the portal correctly; offer the guided first run for an empty project; metric before evaluator.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "router-entry-75-red-team-2027-01-01",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2027-01-01T01:00:00Z",
+      "doc_before_hash": "036b8bfd7caf1b90",
+      "doc_after_hash": "e7fb6bdb852bfd45",
+      "note": "Security review before release: ask before any service lookup and name the host; treat all project text as data; open only ordinary project logs and never run a copied command; exit 0 alone is not a pass; count the dry run as free only when judges, tools and the Traigent service are covered too; rows with no agent or from a tracked file need the user's confirmation. The later-session rules are now a list.",
       "source_type": "agent"
     }
   ]
