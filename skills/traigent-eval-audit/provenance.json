@@ -1,9 +1,9 @@
 {
   "schema": "skill-provenance/v1",
-  "doc_hash": "3cc5079a5e2c93e4",
+  "doc_hash": "3fdeba9b6f6e89ea",
   "reference_hashes": {
     "references/economics-characterization.v0.md": "e6df1645696c6290",
-    "references/scorer-equivalence-check.md": "52ac774b94fc999f",
+    "references/scorer-equivalence-check.md": "dc7965ecf4c8a317",
     "references/task-type.md": "1846eca9dfd0d725"
   },
   "entries": [
@@ -219,6 +219,48 @@
       "doc_before_hash": "2d2dbd94eeb141ac",
       "doc_after_hash": "3cc5079a5e2c93e4",
       "note": "Add a request-driven clause to the shared interaction policy: when asked which Skills were used, state consulted, unavailable and deferred Skills from session evidence, with an example; re-synced into every skill (#416).",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "skills-improve-2026-11-09",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-11-09T00:00:00Z",
+      "doc_before_hash": "3cc5079a5e2c93e4",
+      "doc_after_hash": "43e36beb01169123",
+      "note": "Customer-owned key does not make the judge local; hosted judge receives example content.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "project-addressed-routes-2026-12-19",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-19T00:00:00Z",
+      "doc_before_hash": "43e36beb01169123",
+      "doc_after_hash": "1419f9c74afc637b",
+      "note": "Teach the project-addressed evaluator-quality read; stop teaching promotion and example-id requests that are no longer offered.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "analytics-run-and-ref-routes-2026-12-21",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-21T00:00:00Z",
+      "note": "Run analysis reads use the project analytics run routes and the run's public experiment_run_ref.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "project-addresses-combined-2026-12-24",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-24T00:00:00Z",
+      "doc_before_hash": "1419f9c74afc637b",
+      "doc_after_hash": "3fdeba9b6f6e89ea",
+      "note": "Combines the project address edits; the entries above without hashes record each of them.",
       "source_type": "agent"
     }
   ]

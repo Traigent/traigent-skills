@@ -1,6 +1,6 @@
 # Cold start: building a first eval set when there is nothing to curate
 
-Requires `traigent>=0.27.0`, which **shipped to PyPI on 2026-09-02**. Before that
+Requires `traigent>=0.37.0`, as this skill does. The generation module itself needs 0.27.0, which **shipped to PyPI on 2026-09-02**. Before that
 date the SDK did not contain `traigent.generation.coldstart` at all, so on
 `0.26.0` and earlier every instruction below fails at import — check
 `traigent.__version__` first and say so plainly rather than debugging the import.

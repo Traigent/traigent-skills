@@ -8,7 +8,7 @@ metadata:
   traigent-stage: optimize
   traigent-maturity: stable
   author: Nimrod
-  version: "1.1.6"
+  version: "1.1.7"
 ---
 
 # Traigent Composite Knobs
@@ -104,6 +104,10 @@ def answer(text: str) -> tuple[str, dict[str, float]]:
         config=params,
         calibrated_values={GATE: params[GATE]},
     )
+    if run.result_kind.value != "output":
+        # execute_composite does not raise for a failed stage. Without this check a failed
+        # model call becomes the text "None" and is scored as a wrong answer.
+        raise RuntimeError(f"composite produced no output: {run.error or run.result_kind.value}")
     # Leave `accuracy` to the built-in evaluator (it scores run.output against
     # the dataset's expected output): a returned key named `accuracy` is
     # reserved and dropped with a WARNING. The composite_* keys become per-trial
@@ -112,6 +116,11 @@ def answer(text: str) -> tuple[str, dict[str, float]]:
     merge_composite_measures(metrics, run)
     return str(run.output), metrics
 ```
+
+`execute_composite` does not raise when it has no answer, for example because a model call failed:
+it returns a result whose `result_kind` is not `output` and whose `output` is `None`. For an
+exception, `error` holds the reason. Check the result before you return, as above, so the SDK fails
+the example instead of scoring the text `"None"`.
 
 The cascade gate's "margin" is the **top-vote share**, not the gap between the top two votes:
 `margin = (votes for the most common answer) / (samples)`, and the cascade escalates to the

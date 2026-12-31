@@ -1240,7 +1240,7 @@ def test_decision_brief_protocol_validates_backend_payload(
     assert re.search(
         r"analytics_get_run_decision_brief\(\s*"
         r"project_id\s*=\s*\"[^\"]+\",\s*"
-        r"run_id\s*=\s*\"[^\"]+\",\s*"
+        r"experiment_run_ref\s*=\s*\"[^\"]+\",\s*"
         r"intent\s*=\s*\"iterate\",?\s*\)",
         text,
     ), f"{rel}: Mode B must show the exact decision-brief tool invocation"

@@ -8,7 +8,7 @@ metadata:
   traigent-stage: analyze
   traigent-maturity: stable
   author: Nimrod
-  version: "1.1.31"
+  version: "1.1.40"
 ---
 
 # Analyzing Traigent Optimization Results
@@ -76,6 +76,42 @@ explanation is a product requirement, not decoration.
 Safety is unchanged and unweakened: mock/dry-run first, **explicit user approval before any
 paid run**, an explicit spend cap, and the recorded stop rule. The service sets
 *how much* to invest; it never affects *whether* approval is required — it always is.
+
+## Before You Name a Winner or Say "Within Noise"
+
+Do these steps in order whenever the user asks which config to ship or whether a gap is real:
+
+1. Find out what the scores are. Per-example scores for both configs? Then go to step 4: the paired
+   comparison decides whether a gap is real, and overlapping per-config intervals do not.
+2. Aggregates only, and the score is a binary pass rate (built-in accuracy)? Write the 95% interval next
+   to each accuracy, as `0.70 (0.48-0.85)`, using `wilson` below with the number of examples that were
+   actually scored (rows without a gold answer are not scored, so do not use the total row count).
+   With no way to run code, use the formula in the docstring by hand.
+3. Aggregates only: say that the intervals describe how precise each number is, and that whether the
+   configs differ cannot be established from aggregates; ask for the per-example scores. Never write
+   "within noise" without the interval and this limit beside it.
+4. With per-example scores, report `paired_delta` (see "Is the Delta Real?" below) instead.
+5. Float or custom scores (not pass/fail)? `wilson` does not apply. Use an interval on the mean score from
+   the per-example values, or say that the information is insufficient.
+
+```python runnable
+import math
+
+
+def wilson(correct: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    """95% Wilson interval for correct/n. By hand: centre (p + z*z/(2n)) / (1 + z*z/n), half-width
+    z * sqrt(p*(1-p)/n + z*z/(4*n*n)) / (1 + z*z/n), with p = correct/n."""
+    if n <= 0 or not 0 <= correct <= n:
+        raise ValueError("need n > 0 and 0 <= correct <= n")
+    p = correct / n
+    d = 1 + z * z / n
+    centre = (p + z * z / (2 * n)) / d
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return round(centre - half, 2), round(centre + half, 2)
+
+
+print(wilson(14, 20))  # 0.70 accuracy on 20 examples -> (0.48, 0.85)
+```
 
 ## Terminal-First Analysis (MCP)
 
@@ -152,10 +188,12 @@ drilldown yet.
 ```text
 analytics_get_run_decision_brief(
     project_id = "<the project the user named>",
-    run_id     = "<the run the user named>",
+    experiment_run_ref = "<the run's public reference>",
     intent     = "iterate" | "deploy" | "debug" | "report",
 )
 ```
+
+With SDK 0.37.0 or newer, the report and brief tools take the run's public `experiment_run_ref`, not its run id; `analytics_get_experiment_run_ref(project_id, run_id)` gets it from a run id.
 
 Use `deploy` for reading deployment-relevant result fields, `debug` for "why is it stuck?",
 `report` for a summary/report request, and `iterate` only when you are inspecting the backend's
@@ -200,8 +238,9 @@ that has no registered tool.
 
 The analytics tools this skill may call are:
 
-- `analytics_get_run_decision_brief(project_id, run_id, intent="iterate")`
-- `analytics_get_run_report(project_id, run_id)`
+- `analytics_get_experiment_run_ref(project_id, run_id)`
+- `analytics_get_run_decision_brief(project_id, experiment_run_ref, intent="iterate")`
+- `analytics_get_run_report(project_id, experiment_run_ref)`
 - `analytics_get_project_overview(project_id)`
 - `analytics_compare_runs(project_id, run_ids)`
 - `analytics_list_experiment_groups(project_id, agent_id=None, dataset_id=None)` — requires an SDK build that exposes the experiment-group analytics tools; if absent, fall back to `analytics_compare_runs` for explicit `run_ids` or the portal.
@@ -253,15 +292,19 @@ analytics_list_experiment_group_configuration_runs(project_id, group_id)
 ```
 
 Each cohort tool is a thin reader over a read-only backend endpoint (viewer role, paginated
-where it lists):
+where it lists). All three need the project id: a cohort is read only under its own project.
 
-- `analytics_list_experiment_groups` / `GET /api/v1/experiment-groups` — list cohorts,
-  optionally filtered by `agent_id` and `dataset_id` query params.
-- `analytics_get_experiment_group` / `GET /api/v1/experiment-groups/{group_id}` — one cohort's
-  summary (404 when the group is not visible in your scope).
+- `analytics_list_experiment_groups` / `GET /api/v1/projects/{project_id}/experiment-groups` —
+  list the project's cohorts, optionally filtered by `agent_id` and `dataset_id` query params.
+- `analytics_get_experiment_group` /
+  `GET /api/v1/projects/{project_id}/experiment-groups/{group_id}` — one cohort's summary and
+  column manifest, without its source experiments (404 when the group is not visible in your
+  scope).
 - `analytics_list_experiment_group_configuration_runs` /
-  `GET /api/v1/experiment-groups/{group_id}/configuration-runs` — the cohort's
-  configuration-run rows, source ids preserved.
+  `GET /api/v1/projects/{project_id}/experiment-groups/{group_id}/configuration-runs` — the
+  cohort's configuration-run rows, source ids preserved. One call returns one page: optional
+  `limit` (1..100, default 20) and `cursor`. While `has_more` is true, pass `next_cursor` back
+  unchanged as `cursor`; do not call the table complete before then.
 
 Present **one** aggregated table labelled:
 
@@ -440,21 +483,55 @@ if len(sorted_trials) >= 2:
 
 ### Is the Delta Real? Rerun Noise, Paired Comparisons, and Non-Portable Winners
 
-Before reporting any config-A-vs-config-B difference, know the noise floor — field-measured on
-real benchmark runs (2026-07): **the same config on the same data, nothing changed,
-moved ±5–10 pp across days at n=40 examples per cell** (one cell measured 82.5 → 87.5 → 95.0
-across three passes). Three rules follow:
+Before reporting any config-A-vs-config-B difference, measure your own noise: the same config
+on the same data can move between passes, so rerun a baseline config and treat any gap inside the
+spread you measured as unreported. Three rules follow:
 
-1. **Resolution rule:** rerun noise follows a √k law — the same-config SD is ≈ `50/√k` pp at
-   p≈0.5 (≈8 pp at k=40, consistent with the ±5–10 pp above), so a k-example evaluation resolves
-   only gaps several times that. Marginal means pooled over ≥4 cells (n ≥ 160) roughly halve the
-   noise (4× the samples → √4 = 2× tighter); single-cell deltas under ~10 pp are unreportable.
-2. **Pair, don't cross-compare:** never compare numbers measured in different sessions/days.
-   Case study: an apparent 12-pp effort-knob gap dissolved to +1.2 pp (2 answers in 160 — noise)
-   once both sides were rerun same-day on the same fold. Cross-day deltas were the artifact.
-3. **Ship deltas with a bootstrap CI** over held-out examples (≥1,000 resamples); a win is
-   claimable only if the CI excludes zero. The same skepticism applies to public leaderboard
-   gaps of a few points.
+1. **Resolution rule:** sampling noise shrinks as the number of examples grows, so a small
+   evaluation resolves only large gaps. Pooling across cells tightens the estimate. Judge a delta
+   against your measured spread and the actual evidence, not a fixed cutoff.
+2. **Pair, don't cross-compare:** compare configurations on the same examples in the same
+   session. Numbers measured on different days (or model versions) are not directly comparable;
+   rerun both sides together before calling a gap an effect.
+3. **Ship deltas with an interval** (for example a bootstrap over held-out examples); a win is
+   claimable only if the interval excludes zero. The same skepticism applies to public leaderboard
+   gaps.
+
+**Quantify the delta; never write "within noise" on its own.** From the per-example scores of two
+configs on the same examples, report the wins, the losses and an exact interval or sign-test p-value:
+
+```python runnable
+import math
+import random
+
+
+def paired_delta(a: list[float], b: list[float], n_boot: int = 2000, seed: int = 0) -> dict:
+    """Compare config B to config A on the same examples (equal-length per-example scores)."""
+    if len(a) != len(b) or not a:
+        raise ValueError("need equal-length, non-empty per-example scores")
+    diffs = [y - x for x, y in zip(a, b)]
+    if not all(math.isfinite(v) for v in (*a, *b, *diffs)):
+        raise ValueError("scores and differences must be finite (no NaN or inf)")
+    wins, losses = sum(d > 0 for d in diffs), sum(d < 0 for d in diffs)
+    n = wins + losses  # ties carry no sign information
+    k = min(wins, losses)
+    p = min(1.0, 2 * sum(math.comb(n, i) for i in range(k + 1)) / 2**n) if n else 1.0
+    rng = random.Random(seed)
+    means = sorted(sum(rng.choice(diffs) for _ in diffs) / len(diffs) for _ in range(n_boot))
+    return {
+        "mean_delta": sum(diffs) / len(diffs), "wins": wins, "losses": losses,
+        "ties": len(diffs) - n, "sign_test_p": p,
+        "ci95": (means[int(0.025 * n_boot)], means[int(0.975 * n_boot) - 1]),  # approximate percentile-bootstrap
+    }
+
+
+print(paired_delta([1, 0, 1, 1, 0, 1, 0, 1], [1, 1, 1, 1, 1, 1, 0, 1]))
+```
+
+Report that dictionary (wins, losses, interval, p-value) in place of the words "within noise". `ci95`
+is an approximate percentile-bootstrap 95% interval. On small or degenerate samples (for example 5
+rows that are all wins) it can exclude zero even when the exact sign test does not, so lead with
+`sign_test_p` and treat the interval as descriptive.
 
 **Read the SDK's own winner verdict before any local delta test (SDK >= 0.26.0).**
 `results.best_config_margin` qualifies `best_config` without changing it: a paired test of the
@@ -515,6 +592,60 @@ set only where unrelated model families agreed on the same non-gold output. `res
 is the per-example × per-trial grid behind it (two trials of one config are two columns). Do not call `results.analyze()`: it needs the
 separate tuned-variables plugin, which the SDK does not install, and raises `ImportError`
 without it.
+
+### Repeat outcomes: which examples are stable
+
+Requires SDK `0.34.1` or newer.
+
+When the winning configuration is evaluated more than once on the same examples, each example
+gets a label from its per-attempt outcomes:
+
+- `all_pass`: every scored attempt passed.
+- `all_fail`: every scored attempt failed.
+- `mixed`: both outcomes occurred.
+
+Where the data comes from:
+
+- A run with `winner_stability_reps >= 2` records it for the winner. Read it with
+  `result.example_consistency()`.
+- A comparison with `repeats >= 2` (`function.compare([...], repeats=3)`) holds it per
+  configuration: `comparison.example_consistency(config_index)` (default `0`). With
+  `repeats=1` no example has two evaluations and `examples` is empty. This one is computed from
+  the in-memory result and is not saved.
+- `traigent results show RESULT_NAME` prints one line when a report was stored:
+  `Repeat outcomes (winner, N reps): A all_pass, B all_fail, C mixed, D errored; all_pass at N/N means a 95% interval of low-high on the pass rate`.
+  If the stored report cannot be read, the line says it was skipped; the command still exits normally.
+
+The report is a dict: `counts` (per label plus `errored`), `examples` (per example id:
+`label`, `attempted`, `passes`, `fails`, `errored`, `pass_rate_low`, `pass_rate_high`), `reps`,
+`config_hash`, `metric`, `threshold`.
+
+How to read it:
+
+- Pass or fail is the per-example `score` (else `accuracy`) against `threshold` (0.5).
+  That is only meaningful for a higher-is-better score in `[0, 1]`. For a lower-is-better or
+  differently scaled metric the labels are not meaningful; check `metric` and `threshold`
+  first and say which rule applied.
+- An attempt that errored (an error on the cell, `success=False`, or no finite score) is
+  neither a pass nor a fail. An example whose errored attempts are at least half of its
+  attempts gets `label: None` and is counted under `errored`, never reported as a clean pass.
+  An example attempted fewer than twice gets nothing.
+- The interval is a 95% Wilson score interval on the pass rate over the scored attempts. With
+  few repeats it is wide even when every attempt passed: `all_pass` at 3/3 is about 0.44 to
+  1.00, at 5/5 about 0.57 to 1.00, at 10/10 about 0.72 to 1.00. Say "passed all 3 attempts",
+  never "always passes". The labels describe what was observed, not a guarantee.
+- It covers only the winning configuration (or the one `config_index` you asked for), and
+  only the examples that were rerun. It says nothing about the configurations that lost.
+
+Where it is stored: in a dedicated field on the local result (`example_consistency_report`),
+saved only to the local result store, and not in `metadata`, so the SDK's uploads, trackers
+and exports never read it. It carries example ids, which can carry customer-chosen text.
+It is not a privacy boundary against your own code: a completion callback receives the whole
+result object. Do not paste it into a hosted service.
+
+What to do with it: `mixed` examples are the unstable ones; look at the example and the
+evaluator before blaming the model. `all_fail` examples are candidates for the regression set
+(see `traigent-dataset-curate`).
 
 ### Configuration Insights
 
@@ -605,8 +736,9 @@ print(df.columns.tolist())  # confirm the exact metric column names for your run
 #                units. A gap smaller than your own noise is not a gap.
 import math
 
-MIN_SAMPLES = None
-TIE_BAND = None
+MIN_SAMPLES = None  # REQUIRED: replace with your predeclared repetition count (int >= 1)
+TIE_BAND = None     # REQUIRED: replace with your measured rerun spread (float >= 0)
+# Both are left as None on purpose; the script exits below until you set them.
 # Validate values, not just types: a negative tie band inverts the domination test and a NaN
 # one makes every comparison False, either of which corrupts the frontier silently.
 # `isinstance(True, int)` is True in Python, so booleans are excluded explicitly.
@@ -703,8 +835,13 @@ if results.metadata.get("persistence_status") == "failed":
 ```
 
 When this is `"failed"`, **do not assume the run synced** — the local `OptimizationResult` can look
-complete while the backend session is left `RUNNING` on the portal. Re-check the run on the portal
-(or run `traigent local sync`) before reporting a portal-tracked result as final. (Newer SDK builds
+complete while the backend session is left `RUNNING` on the portal. Follow this order before reporting a portal-tracked result as final:
+
+1. Keep the local result; read `results.metadata.get("persistence_status")`, `results.metadata.get("persistence_error")` and `results.metadata.get("source")` (for example `local`), and quote them in your reply. Do not rerun.
+2. Check the portal for that session id.
+3. Portal has NO session for this run: upload the local record with `traigent sync <results.sync_session_id> --dry-run`, then without `--dry-run`. If the run raised instead of returning, use `exc.sync_session_id` in place of `results.sync_session_id`. `sync_session_id` is the id in your local store (not the portal id); it may be `None` if the run was tracked end to end on the backend. Say that the upload may appear as a new session in the portal.
+   Portal HAS a session but it is unfinalized or partial: do not describe sync as repairing it. Report that state and keep the local result. A sync would create a separate session unless an earlier sync attempt for this run exists (only then does it resume that attempt's cloud session), and `--dry-run` does not tell you which. Never pass `--all`, and never run `traigent local sync` without `--session-id`.
+4. In your reply, say in these words: a rerun is a separate paid action that needs your explicit approval and a cost cap, and it is only for the case where the local result cannot be uploaded or used. (Newer SDK builds
 — the fix merged as Traigent#1731 — also expose this as `results.persistence_failed`, a bool
 shorthand for the same check; check the metadata key directly if your installed SDK predates it.)
 
@@ -715,7 +852,7 @@ The status is not binary — read it precisely (field-verified on SDK 0.21.0 rea
 | `"succeeded"` (or `"skipped"`/absent when backend tracking is off) | fully synced | none |
 | `"degraded"` (benign) | **partial, not broken** — trial results *and* finalize synced (the portal link works; trial views and per-example diagnostics are live), only the session aggregation rollup was dropped, so summary aggregates may lag | keep the run; do **not** re-run (and re-pay) |
 | `"degraded"` (backend-rejected) | the backend actively **refused** the persistence — `persistence_rejected` is True and `persistence_rejection_reason` explains why (quota/auth/tenant) | inspect `persistence_rejection_reason`; treat as a real problem, do **not** assume it's safe |
-| `"failed"` | finalize lost after retries | recover via `traigent local sync`; re-run only if sync can't recover |
+| `"failed"` | finalize lost after retries | the four steps above (portal check first; sync only uploads the local record and may create a new session); re-run only with approval and a cost cap |
 
 The two `"degraded"` cases are distinguished by metadata: benign rollup-lag sets
 `persistence_degraded_reason` (trial results and session finalize both persisted — keep the run);
@@ -829,7 +966,7 @@ Verify results before applying:
 # Run this only in the disposable candidate process described above.
 results = classify.optimize_sync()
 
-# best_config_margin exists from SDK 0.26.0; getattr keeps this runnable on the 0.24.0 floor (verdict None there)
+# best_config_margin exists from SDK 0.26.0; getattr keeps this runnable on 0.24.0 (verdict None there)
 verdict = (getattr(results, "best_config_margin", None) or {}).get("verdict")
 if results.best_score is None or results.best_score < 0.85:
     print(f"Score {results.best_score} below threshold; candidate not exported")

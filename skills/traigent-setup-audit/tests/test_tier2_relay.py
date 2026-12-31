@@ -12,14 +12,15 @@ import json
 from pathlib import Path
 
 from conftest import run_tier2
-from tier2_fake_backend import RUN_ID, FakeBackend
+from tier2_fake_backend import FakeBackend, PROJECT_ID, RUN_ID, RUN_REF
 
 
 def approve(tier1: Path, backend: FakeBackend, check: str, *extra: str):
     return run_tier2(
         "--from-audit", str(tier1),
         "--backend-url", backend.url,
-        "--run-id", RUN_ID,
+        "--run-id", RUN_ID, "--project-id", PROJECT_ID,
+        "--run-ref", RUN_REF,
         "--approve", check,
         *extra,
     )

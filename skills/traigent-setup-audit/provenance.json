@@ -1,6 +1,6 @@
 {
   "schema": "skill-provenance/v1",
-  "doc_hash": "7e2ff0b7c9ebe531",
+  "doc_hash": "028fd4ab7a860f58",
   "reference_hashes": {
     "references/economics-characterization.v0.md": "e6df1645696c6290"
   },
@@ -330,6 +330,93 @@
       "doc_before_hash": "cb71f7a4ab75dcb2",
       "doc_after_hash": "7e2ff0b7c9ebe531",
       "note": "Add --label-field (rows per class inside structured gold, per slice, with 20/30-row minority minimums), a class-balance-not-checked note, and a cross-split near-duplicate check for tagged and sibling-file holdouts (#473, #475).",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "project-addressed-routes-2026-12-19",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-19T00:00:00Z",
+      "doc_before_hash": "7e2ff0b7c9ebe531",
+      "doc_after_hash": "91b7765d6a9e59d3",
+      "note": "Tier 2 run readers and run listing take an explicit --project-id and use project-addressed routes.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "experiment-runs-project-list-2026-12-21",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-21T00:00:00Z",
+      "note": "Run listing reads the project experiment-runs list filtered by experiment_id.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "analytics-run-and-ref-routes-2026-12-21",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-21T00:00:00Z",
+      "note": "Run analysis reads use the project analytics run routes and the run's public experiment_run_ref.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "run-reference-from-run-id-2026-12-22",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-22T00:00:00Z",
+      "note": "decision-brief also takes a run id: it reads the run reference from the status view first, and the card names both requests.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "run-reference-from-results-read-2026-12-22",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-22T00:00:00Z",
+      "note": "The run reference lookup reads one row of the run's results; the card names that address.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "project-addressed-example-scoring-2026-12-22",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-22T00:00:00Z",
+      "note": "Tier 2 example scoring reads the project-addressed routes and now needs --project-id, like the other run readers.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "example-insights-origin-and-project-2026-12-22",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-22T00:00:00Z",
+      "note": "Base URL table: ExampleInsightsClient takes the backend origin and needs a project.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "project-addresses-combined-2026-12-24",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-24T00:00:00Z",
+      "doc_before_hash": "91b7765d6a9e59d3",
+      "doc_after_hash": "c02be190114b4e49",
+      "note": "Combines the project address edits; the entries above without hashes record each of them.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "floor-sdk-0-37-0-2026-12-25",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-25T00:00:00Z",
+      "doc_before_hash": "c02be190114b4e49",
+      "doc_after_hash": "028fd4ab7a860f58",
+      "note": "Name SDK 0.37.0 as the first release for the project-addressed client calls.",
       "source_type": "agent"
     }
   ]

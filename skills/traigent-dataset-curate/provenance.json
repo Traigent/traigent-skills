@@ -1,10 +1,11 @@
 {
   "schema": "skill-provenance/v1",
-  "doc_hash": "5bb2ed6d7278e7cd",
+  "doc_hash": "9126c3f15bfb18d4",
   "reference_hashes": {
-    "references/cold-start.md": "1ef8f133212b9415",
-    "references/dataset-recipes.md": "36ab29cc47cd7eb2",
-    "references/economics-characterization.v0.md": "e6df1645696c6290"
+    "references/cold-start.md": "a4bc7bc2471bd6ea",
+    "references/dataset-recipes.md": "9d8241482ef42e2c",
+    "references/economics-characterization.v0.md": "e6df1645696c6290",
+    "references/regression-check-ci.md": "66cae66c1e8cedc5"
   },
   "entries": [
     {
@@ -66,7 +67,7 @@
       "timestamp": "2026-07-17T00:00:00Z",
       "doc_before_hash": "34eec3149f68cccd",
       "doc_after_hash": "363c38db65a63d3a",
-      "note": "repair the WI-A economics wiring after review (Terra BLOCK findings): point the skill at `references/economics-characterization.v0.md` — the copy generated into this skill by tools/contract/sync_economics_reference.py — instead of the repo-root docs/shared/economics-characterization.v0.md path, which does not exist in a single-skill or manual install; docs/shared remains the one authored source of truth and the shipped copy is pinned byte-identical by tests/contract/test_economics_reference.py. Also cite the canonical doc's new three-option paging rule (all five closed values stay reachable, at most 3 options and exactly one Recommended per page, same recommendation carried across pages). Posture, safety rules, and the explanation duty are unchanged. WI-A review repair of the economics model; ChangeSession cs_8e10a485f94fda03; Spine-Trail st_6443b96904d7",
+      "note": "repair the WI-A economics wiring after review (Terra BLOCK findings): point the skill at `references/economics-characterization.v0.md` \u2014 the copy generated into this skill by tools/contract/sync_economics_reference.py \u2014 instead of the repo-root docs/shared/economics-characterization.v0.md path, which does not exist in a single-skill or manual install; docs/shared remains the one authored source of truth and the shipped copy is pinned byte-identical by tests/contract/test_economics_reference.py. Also cite the canonical doc's new three-option paging rule (all five closed values stay reachable, at most 3 options and exactly one Recommended per page, same recommendation carried across pages). Posture, safety rules, and the explanation duty are unchanged. WI-A review repair of the economics model; ChangeSession cs_8e10a485f94fda03; Spine-Trail st_6443b96904d7",
       "source_type": "human"
     },
     {
@@ -318,6 +319,141 @@
       "doc_before_hash": "c4ac020c4824f4dd",
       "doc_after_hash": "5bb2ed6d7278e7cd",
       "note": "Standalone litellm is intercepted under mock mode from SDK 0.31.0; the stub smoke test stays the recommendation (#465).",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "skills-improve-2026-11-09",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-11-09T00:00:00Z",
+      "doc_before_hash": "5bb2ed6d7278e7cd",
+      "doc_after_hash": "16e801c50af733c5",
+      "note": "Planning counts labelled as heuristics; label review is not holdout selection; no inline api_key; See-also fixed.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "skills-improve-2026-11-09-r3",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-11-09T00:00:00Z",
+      "doc_before_hash": "16e801c50af733c5",
+      "doc_after_hash": "6614643db7a30f9e",
+      "note": "Round 3: one illustrative small-n arithmetic example (not a threshold) and dedupe-before-splitting.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "skills-improve-2026-11-09-r4",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-11-09T00:00:00Z",
+      "doc_before_hash": "6614643db7a30f9e",
+      "doc_after_hash": "0012b63cc058c74b",
+      "note": "Round 4: published example rows carry ids; small-n interval labelled approximate and routed to paired evidence (no noise rule).",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "skills-improve-2026-11-10-good-enough-reply",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-11-10T00:00:00Z",
+      "doc_before_hash": "0012b63cc058c74b",
+      "doc_after_hash": "28fc0c8d57295092",
+      "note": "Add a reply checklist for 'is my eval set good enough': measured facts, no edits, no upload, holdout never tuned and dedupe-first reason, plain verdict.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "capability-gates-and-mock-egress-2026-11-20",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-11-20T00:00:00Z",
+      "doc_before_hash": "28fc0c8d57295092",
+      "doc_after_hash": "2ccfdb3545fdf8a3",
+      "note": "State that the generate routes need the deployment's hosted content generation capability (off by default on SaaS) and store generation inputs on Traigent's servers.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "project-addressed-routes-2026-12-19",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-19T00:00:00Z",
+      "doc_before_hash": "2ccfdb3545fdf8a3",
+      "doc_after_hash": "61bca69fe6a396da",
+      "note": "Teach the project-addressed dataset example and run insight requests.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "activate-regression-set-2026-12-25",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-25T00:00:00Z",
+      "doc_before_hash": "61bca69fe6a396da",
+      "doc_after_hash": "dc992e40ff358c55",
+      "note": "Activate the parked regression-set and repeat-outcome text: the commands and report ship in traigent 0.34.1 and later.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "analytics-run-and-ref-routes-2026-12-21",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-21T00:00:00Z",
+      "note": "Run analysis reads use the project analytics run routes and the run's public experiment_run_ref.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "dataset-generations-route-2026-12-22",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-22T00:00:00Z",
+      "note": "Adding generated examples to a dataset uses the project dataset-generations request.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "project-addressed-example-scoring-2026-12-22",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-22T00:00:00Z",
+      "note": "Teach the project-addressed example-scoring requests.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "example-insights-origin-and-project-2026-12-22",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-22T00:00:00Z",
+      "note": "ExampleInsightsClient takes the backend origin and needs a project.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "project-addresses-combined-2026-12-24",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-24T00:00:00Z",
+      "doc_before_hash": "dc992e40ff358c55",
+      "doc_after_hash": "9e40977078f6aa79",
+      "note": "Combines the project address edits; the entries above without hashes record each of them.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "floor-sdk-0-37-0-2026-12-25",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-25T00:00:00Z",
+      "doc_before_hash": "9e40977078f6aa79",
+      "doc_after_hash": "9126c3f15bfb18d4",
+      "note": "Name SDK 0.37.0 as the first release for the project-addressed client calls.",
       "source_type": "agent"
     }
   ]

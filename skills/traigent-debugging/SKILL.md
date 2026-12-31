@@ -8,12 +8,14 @@ metadata:
   traigent-stage: gate-debug
   traigent-maturity: stable
   author: Nimrod
-  version: "1.0.18"
+  version: "1.0.24"
 ---
 
 # Debugging and Troubleshooting Traigent
 
 ## When to Use
+
+Requires `traigent>=0.34.1`.
 
 Use this skill when:
 
@@ -100,10 +102,16 @@ A key the backend **rejects** never falls back — the run stops with a category
 - `expired API key` / `rate limited` / `edge blocked` — the text is the diagnosis; retrying blindly
   changes nothing.
 
-A run that raised **after** paid trials carries `exc.sync_session_id` (SDK 0.27.0+; below that, take the session id from the run log): `traigent sync <session_id>`
-uploads what was logged locally. For a run that returned but did not persist, read
-`results.metadata["persistence_status"]` — `traigent-analyze-results` → "Verify the Run Actually
-Persisted" owns that table (degraded is kept, failed is synced, neither is re-paid).
+**A finished paid run that is missing from the portal: do these steps in this order, and say so in your reply.**
+
+1. Keep the local result (it is complete) and read `results.metadata.get("persistence_status")`, the error (`results.metadata.get("persistence_error")`) and where the result lives (`results.metadata.get("source")`, for example `local`) from the result or the run log, and quote them in your reply. Do not rerun.
+2. Check the portal for that session id. A run that raised after paid trials carries `exc.sync_session_id` (SDK 0.27.0+; below that, take the id from the run log).
+3. Portal has NO session for this run: upload the local record with `traigent sync <results.sync_session_id> --dry-run`, then without `--dry-run`. If the run raised instead of returning, use `exc.sync_session_id` in place of `results.sync_session_id`. `sync_session_id` is the id in your local store (not the portal id); it may be `None` if the run was tracked end to end on the backend. Say that the upload may appear as a new session in the portal.
+   Portal HAS a session but it is unfinalized or partial: do not describe sync as repairing it. Report that state and keep the local result. A sync would create a separate session unless an earlier sync attempt for this run exists (only then does it resume that attempt's cloud session), and `--dry-run` does not tell you which. Never pass `--all`, and never run `traigent local sync` without `--session-id`.
+4. In your reply, say in these words: a rerun is a separate paid action that needs your explicit approval and a cost cap, and it is only for the case where the local result cannot be uploaded or used.
+
+For a run that returned but did not persist, `traigent-analyze-results` → "Verify the Run Actually
+Persisted" owns the `persistence_status` table (degraded is kept, failed keeps the local result, neither is re-paid).
 
 ### ConfigurationError
 
@@ -390,6 +398,67 @@ traigent.utils.exceptions.EvaluationError: Evaluator raised exception for config
 
 Check your evaluator function handles edge cases (empty output, None, unexpected formats).
 
+### Regression set: "refused: the evaluator sets example ids"
+
+Requires SDK `0.34.1` or newer.
+
+Seen with `traigent regression confirm` or `check` (both exit 2; with `check --json` the
+`error` reason is `ids_not_assignable`):
+
+```
+The function's evaluator assigns its own example ids and ignores the ones this command sets
+... Run the rows through a function that uses the built-in local evaluator. Nothing was written.
+```
+
+Cause: the command gives every row an id of its own for the run and ties results back to rows
+only through those ids. An external-service evaluator reads ids from each input's `example_id`
+or `input_id`; a custom evaluator or a content-identity grant sets its own. None of them hands
+the command's ids back, so no result can be matched to a row, and the command refuses rather than
+guess. Fix: point `--module` at a function that uses the built-in local evaluator over the
+same task. Do not edit ids in the regression file to make it match.
+
+A single row can also be left out: `results could not be tied to the row (id_missing |
+id_duplicated | id_mismatch)`. In `check` that row is inconclusive; in `confirm` it records no
+observation.
+
+### Regression check: inconclusive results and ties (exit 2)
+
+Requires SDK `0.34.1` or newer.
+
+`traigent regression check` exits 2 when it could not verify, which is different from a
+regression (exit 1). Read the line per row:
+
+- `INCONCLUSIVE <id>: tie: attempts=N passes=P fails=F ...(as many passes as fails)`: a tie.
+  The rule is strict: a row passes only if passes are greater than fails, and a tie is not a
+  pass. A tie means the row is unstable under this configuration, not that it failed. Raise
+  `--repeats` so a majority can emerge, then look at why the row is flaky. If the row should
+  not gate, disarm it with a reason (`traigent regression confirm --disarm ID --reason
+  known_flaky`) through a reviewed change.
+- `INCONCLUSIVE <id>: ... (no scored attempt)`: every attempt errored. Fix the function
+  error (provider key, rate limit, parsing) first; an errored attempt is neither a pass nor a fail.
+- `The run stopped before every repeat finished.`: the run was cut short; the result is not
+  complete and cannot pass.
+- With `--json`, `verdict: "error"` and an `error` reason: `module_load_failed` (`--module`
+  must look like `PATH_OR_MODULE:FUNCTION` and name an `@traigent.optimize` function; a module
+  that exits at import counts as unusable), `config_invalid` (the config file is not one JSON
+  object, or it is incomplete or outside the function's configuration space), `run_failed`,
+  `file_invalid` (exit 3), `internal_error`. The message is on stderr.
+
+Exit 3 from `check` or `confirm`: the regression file is missing, corrupt, or a row was edited so
+its content no longer matches its `content_digest`. Nothing was written. Either undo the hand
+edit, or keep it by setting the row's `content_digest` to
+`traigent.utils.regression_set.content_digest(row["input"], row["output"])`.
+
+### Regression commands print "N lines of output ... were suppressed"
+
+Requires SDK `0.34.1` or newer.
+
+`confirm` and `check` suppress everything your code and the SDK print while they run (stdout,
+stderr, logs, warnings) and print one counts-only line on stderr. Rerun with `--show-output`
+to see the text, on stderr, after the run. It can contain example content, so do not paste it
+into a ticket or a shared CI log. Stdout is never used for it, so `--json` output stays one
+parseable object.
+
 ### Session-create fails with `400 VALIDATION_ERROR` / `429 quota_exceeded`
 
 **When raised**: A cloud/hybrid run is rejected at session-create because a **plan quota** —
@@ -417,7 +486,7 @@ The backend's canonical signal is HTTP **429** with `error_code: "quota_exceeded
   than a clean 429, so a run that "looks like bad input" may actually be a quota block. If
   session-create fails right at the start of a cloud run, check quota before assuming the
   config or dataset is malformed.
-- A **connected** mock run (`offline=False` with a key) creates a session and consumes
+- A **connected** mock run (`offline=False` with a key) can create a session and consume
   `optimization_samples` like any other run. An `offline=True` run makes no backend call and
   touches no quota.
 
@@ -427,7 +496,7 @@ The backend's canonical signal is HTTP **429** with `error_code: "quota_exceeded
 
 ```
 traigent.utils.exceptions.FeatureNotAvailableError: Feature 'LangChain integration' is not available.
-  Requires the 'traigent-langchain' plugin. Install with: pip install "traigent[integrations]>=0.24.0"
+  Requires the 'traigent-langchain' plugin. Install with: pip install "traigent[integrations]>=0.34.1"
 ```
 
 **Fix**: Install the indicated package.
@@ -444,18 +513,18 @@ ModuleNotFoundError: No module named 'langchain_openai'
 
 ```bash
 # Install with specific extras
-pip install "traigent[integrations]>=0.24.0"    # LangChain, LiteLLM support
-pip install "traigent[all]>=0.24.0"             # Everything
-pip install "traigent[dev]>=0.24.0"             # Development tools
+pip install "traigent[integrations]>=0.34.1"    # LangChain, LiteLLM support
+pip install "traigent[all]>=0.34.1"             # Everything
+pip install "traigent[dev]>=0.34.1"             # Development tools
 ```
 
 ## Mock Mode
 
 <!-- PROTECTED -->
-Test your optimization setup without making real API calls or connecting to the backend. The recommended activation is in-code (production-blocked, visible in code review); the env-var path below remains as a legacy fallback that works in non-production.
+Test your optimization setup without paying for supported model API calls: mock mode intercepts those calls. Mock mode is not a network boundary: with a Traigent API key set and offline mode off, a mock run can contact the backend and create a session; set `offline=True` so the run does not contact the Traigent backend (your own function and evaluator can still reach the network). The recommended activation is in-code (production-blocked, visible in code review); the env-var path below remains as a legacy fallback that works in non-production.
 <!-- /PROTECTED -->
 
-> **Mock is free of LLM spend. It is free of quota only when `offline=True`** (no backend call is made); a connected mock run (`offline=False` with a key) creates a session and consumes `optimization_samples` (see the quota-exhaustion entry above). On SDK 0.31.0+ it is still priced against the cost cap, so a large dataset can raise `CostLimitExceeded` (see that entry). And exact/execution-match scorers read a uniform 0.0 under mock, while a scorer that parses the reply (`json.loads`, JSON-schema) fails every trial — see `references/mock-mode.md` and "Scores are all 0.0" below before concluding the pipeline is broken.
+> **Mock is free of spend on supported model calls. It is free of quota when `offline=True` or when no Traigent API key is set** (no backend session is created); a connected mock run (`offline=False` with a key) can create a session and consume `optimization_samples` (see the quota-exhaustion entry above). On SDK 0.31.0+ it is still priced against the cost cap, so a large dataset can raise `CostLimitExceeded` (see that entry). And exact/execution-match scorers read a uniform 0.0 under mock, while a scorer that parses the reply (`json.loads`, JSON-schema) fails every trial — see `references/mock-mode.md` and "Scores are all 0.0" below before concluding the pipeline is broken.
 
 **Recommended (in-code):**
 
@@ -608,13 +677,12 @@ print("traigent log level:", logging.getLevelName(logging.getLogger("traigent").
 
 ## Graceful Fallback Pattern
 
-When optimization might fail, keep the serving incumbent explicit. `optimize()` / `optimize_sync()` apply a nonempty winner to the instance before returning (on 0.30.0; pass `apply=False` to get a candidate without applying it), so a score check *after* the run cannot undo it and a printed "using default" message changes nothing. Run with `apply=False` and promote only a candidate that passes your own gate:
+When optimization might fail, keep the serving incumbent explicit. `optimize()` / `optimize_sync()` apply a nonempty winner to the instance before returning, and `apply=False` (candidate runs) is rejected with `ConfigurationError` from SDK 0.31.0 (it does not exist before 0.29.0). A score check *after* the run therefore cannot undo the application, and a printed "using default" message changes nothing. Run the search in a separate candidate process with its own decorated function instance, export the result, and promote it in the serving process only after your own gate:
 
 ```python
+# candidate_optimize.py -- a separate OS process, never the serving process
 import traigent
 from traigent.utils.exceptions import TraigentError, CostLimitExceeded
-
-INCUMBENT_CONFIG = {"model": "gpt-4o-mini", "temperature": 0.0}
 
 @traigent.optimize(
     eval_dataset="eval_data.jsonl",
@@ -630,32 +698,34 @@ def classify(text):
     # ... LLM call ...
     return result
 
-# The function serves the incumbent until a candidate is explicitly promoted.
-classify.set_config(INCUMBENT_CONFIG)
-
 try:
-    results = classify.optimize_sync(apply=False)
+    results = classify.optimize_sync()
 
     if results.best_config and results.best_score is not None and results.best_score >= 0.7:
         # A search score is not an independent gate: confirm the candidate on held-out
-        # evidence (and any approval your process requires) before this line.
-        classify.apply_best_config(results)
-        print(f"Promoted candidate: {results.best_config}")
+        # evidence (and any approval your process requires) before promoting it.
+        classify.export_config("candidate_config.json")
+        print(f"Exported candidate: {results.best_config}")
     else:
-        print(f"Score {results.best_score} too low; incumbent {INCUMBENT_CONFIG} stays active")
+        print(f"Score {results.best_score} too low; no candidate exported")
 
 except CostLimitExceeded as e:
     # Pre-run decline only: nothing ran. A mid-run budget hit does not land here — it returns
     # normally with results.stop_reason == "cost_limit" and the paid trials kept.
-    print(f"Refused before spending (estimate ${e.estimated or 0:.2f} > ${e.limit:.2f}); incumbent stays active")
+    print(f"Refused before spending (estimate ${e.estimated or 0:.2f} > ${e.limit:.2f}); no candidate")
 
 except TraigentError as e:
-    print(f"Optimization failed: {e.message}; incumbent stays active")
-
-# The active configuration now matches what was printed: the incumbent unless a gated candidate was promoted.
+    print(f"Optimization failed: {e.message}; no candidate")
 ```
 
-For a stronger guarantee, run the search in a separate candidate process and export the result (see the analyze-results skill, "Exporting a Candidate and Promoting It Safely"); the serving process never shares memory with the search.
+The serving process never runs this search. It keeps the incumbent explicit and changes only after a candidate has passed the gate (see the analyze-results skill, "Exporting a Candidate and Promoting It Safely", and `traigent-ci-safety-gate`):
+
+```python
+# serving process
+INCUMBENT_CONFIG = {"model": "gpt-4o-mini", "temperature": 0.0}
+classify.set_config(INCUMBENT_CONFIG)  # stays active until a gated candidate is promoted
+print(f"Serving incumbent: {INCUMBENT_CONFIG}")
+```
 
 ## Reference Files
 

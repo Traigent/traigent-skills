@@ -8,14 +8,14 @@ metadata:
   traigent-stage: dataset
   traigent-maturity: stable
   author: Nimrod
-  version: "1.1.16"
+  version: "1.1.22"
 ---
 
 # Traigent Curate Dataset
 
 ## When to Use
 
-Requires `traigent>=0.24.0`.
+Requires `traigent>=0.37.0`.
 
 Use this skill when you need to build, grow, or audit the examples that Traigent uses to evaluate an optimized function.
 
@@ -66,7 +66,7 @@ Inventory real examples before synthesizing:
 - Logs and traces: sample real inputs, then redact secrets and PII before labeling.
 - Failure reports: keep the original failure input, expected behavior, and the bug class in metadata.
 
-Minimum starting counts:
+Starting counts (planning heuristics, not requirements; judge the actual evidence for your task):
 
 | Use | Count | Notes |
 |---|---:|---|
@@ -77,15 +77,36 @@ Minimum starting counts:
 | Rarer class (the positive, failing, or minority case), per slice | 20+ tuning, 30+ holdout | A row count says nothing about how many rows carry the case the metric rewards. |
 
 **Enough events to separate two configurations.** For a metric measured over the rarer class (its
-recall, say), a rate that rests on `k` such rows moves `100/k` points per row: 20 rows is a 5-point
-step, 30 rows a 3-point step. These counts are a floor, not a guarantee: sampling noise on `k` rows
-is about `50/sqrt(k)` points per rate at a 50% rate (roughly 11 points at k=20, 9 at k=30), so a lift
-of a few steps can still be noise. Below the floor no run can separate the configurations, and the
-decision brief reports "not separated from noise" after the money is spent. Count the rarer class in
-**each** slice before a paid run (`--label-field` in `traigent-setup-audit` counts it inside a
-structured gold value). Below the minimum, grow the rarer class first or run only as a smoke
-check; a slice with 0 rows of a class cannot score it at all. The same arithmetic runs after the
-run in `traigent-analyze-results` ("Is the Delta Real?").
+recall, say), a rate that rests on `k` such rows moves in steps of `100/k` points per row, and
+sampling noise on so few rows can be as large as a small lift. These counts are planning
+heuristics, not guarantees: a small paired set may still show clear differences, and a large one
+may not. Count the rarer class in **each** slice before a paid run (`--label-field` in
+`traigent-setup-audit` counts it inside a structured gold value); with few rows of a class, grow
+it first or treat the run as a smoke check; a slice with 0 rows of a class cannot score it at
+all. Assess the paired evidence after the run in `traigent-analyze-results` ("Is the Delta Real?").
+
+**Illustrative arithmetic, not a threshold.** On a set of `n = 12` rows, one row moves accuracy by
+`100/12`, about 8 points, and an approximate 95% binomial interval around one observed accuracy of
+0.5 is roughly plus or minus 28 points (`1.96 * sqrt(0.5 * 0.5 / 12)`). That interval describes how
+well a single accuracy is pinned down. It says nothing about the difference between two
+configurations scored on the same rows: judge that with the paired evidence in
+`traigent-analyze-results` ("Is the Delta Real?"), not from this interval. Say how coarse the set is
+when you report.
+
+**Dedupe before splitting**, so a duplicate row cannot land on both sides of the tuning/holdout
+split and quietly leak the holdout into the search. When you recommend a holdout, say both parts:
+it is never used for tuning or selection, and you dedupe first for that reason.
+
+**Asked "is my eval set good enough?"** Inspect the file itself, with a local script if you can
+run code, or by reading the rows if you cannot (then say the counts come from reading, and give
+the short script the user can run). Do not edit or overwrite the file; write any deduped or
+rebalanced copy to a new file or only suggest it. Do not upload the rows anywhere. In your
+reply, give measured facts, not generic advice: the row count; the count per label and the score
+a constant majority-label answer would get; exact duplicate pairs and near duplicates (case or
+punctuation only) by row number, and the number of distinct inputs left; how many rows each rare
+class has; any labels that look wrong, flagged as a judgement to check. Then say what one row
+is worth in accuracy points (`100/n`), whether differences of that size can be trusted, and end
+with a plain verdict (good enough, not yet, or good enough only for a smoke check).
 
 Prefer fewer well-labeled examples over many vague examples. Every row should have a reason to exist: common path, edge case, high-value customer path, known failure, or safety-critical path.
 
@@ -93,7 +114,7 @@ Prefer fewer well-labeled examples over many vague examples. Every row should ha
 logs, traces, or labeled rows anywhere in reach — see
 [`references/cold-start.md`](references/cold-start.md) for generating a first eval set
 instead. Read its opening section before offering the path to anyone: it needs
-`traigent>=0.27.0` **and** a backend with `ENABLE_COLD_START_GENERATION` turned on, which
+SDK 0.27.0 or newer **and** a backend with `ENABLE_COLD_START_GENERATION` turned on, which
 is off by default, and it brings no generation technique or verifier of its own. Real
 curated data beats generated data every time, so exhaust this section first.
 
@@ -127,20 +148,114 @@ A prior run that left repaired / generated / excluded row lists (the guided firs
 them under `traigent-runs/`) is this pass already run once: start from what it left open, and
 keep extending its working copy rather than the original.
 
+## Keep the failures: a committed regression set
+
+Requires SDK `0.34.1` or newer.
+
+A regression set is the examples a run got wrong, kept in a file next to your code so a later
+change cannot quietly break an example that used to work. The workflow is
+add, confirm, fix, confirm.
+
+1. Add the failing examples from a saved run.
+
+   ```bash
+   traigent regression add RUN_NAME --dataset eval.jsonl
+   ```
+
+   `RUN_NAME` is a saved result name (as in `traigent results show`). `--dataset` is the
+   original JSONL or JSON the run evaluated. Options: `--dir` (default `tests/regression`),
+   `--mode best_config|all_configs` (default `best_config`: failed in the winner's trials;
+   `all_configs`: failed in every trial), `--threshold` (default `0.5`; a score equal to it
+   passes), `--storage-dir/-d` (default `.traigent`), `--on-id-conflict refuse|replace|keep-both`
+   (default `refuse`).
+
+   The file is `tests/regression/regression.jsonl`, one JSON object per line: `input`,
+   `output`, and `metadata` with `example_id`, `content_digest` and a `regression` block
+   (status, provenance of which run, mode, threshold and configuration digest decided the
+   failure). A new example becomes a row that starts out unconfirmed; one already stored gains a
+   provenance entry instead of a duplicate row. Adding the same saved run again adds nothing.
+   With no failing examples the command prints `No failing examples; regression set unchanged`.
+
+   Ids can be positional (`example_<i>`), so the same id can name different content in
+   different runs. `--on-id-conflict` says what to do when a stored id now names different
+   content: `refuse` writes nothing, `replace` overwrites the stored row (its earlier
+   provenance is kept, marked with the digest of the content it described), `keep-both` stores
+   the new content under a distinct id. A stored row that was edited by hand so its content no
+   longer matches its `content_digest` makes `add` refuse and write nothing, unless
+   `--on-id-conflict replace` is given and every such row is among the examples being added,
+   in which case those rows are replaced.
+
+2. Review the file before you commit it. It holds the example content exactly as it is in your
+   dataset, unredacted, plus the examples' metadata, so a test can rerun the exact example.
+   Nothing is uploaded. Do not commit it to a public repository unless the examples are
+   public. `add` prints a note saying so.
+
+   `add` also writes a sibling lock file, `.regression.jsonl.lock`, while it works, and adds that
+   file name to `tests/regression/.gitignore` (and no other `.gitignore`). Commit
+   `regression.jsonl` and that `.gitignore`; never commit the lock file.
+
+3. Confirm: find out which rows really fail under the configuration you will ship.
+
+   ```bash
+   traigent regression confirm --module agent.py:answer --config config.json
+   ```
+
+   `--module PATH_OR_MODULE:FUNCTION` names the `@traigent.optimize` function to run;
+   `--config` is a JSON file holding one flat object of parameter values (not the wrapper
+   `export_config` writes). Options: `--repeats N` (default 5, at least 2), `--max-cost USD`
+   (stops before more repeats start; exit 4; finished repeats are written only when at least 2
+finished), `--only-id ID`
+   (repeatable), `--dir`. Each row runs `--repeats` times and gets one status:
+
+   | status | meaning |
+   |---|---|
+   | `unconfirmed` | not measured yet, or every attempt errored |
+   | `known_failure` | never seen passing (every scored attempt failed) |
+   | `intermittent` | both outcomes occurred |
+   | `armed` | passed every repeat in one confirm run; from then on a failure is a regression |
+
+   Rows are marked, never deleted. `armed` is sticky: a later failing confirm run does not
+   un-arm a row. If you edit a row's content, its earlier observations stop counting for it.
+   `confirm` writes the file in one atomic rewrite at the end. Review the diff before commit.
+
+4. Fix the agent (prompt, model, parameters, or the example if the example is wrong), then
+   run `confirm` again. A `known_failure` row that now passes every repeat becomes `armed`.
+   Commit the updated file.
+
+5. If an armed row should stop gating, disarm it with a closed reason. This runs nothing.
+
+   ```bash
+   traigent regression confirm --disarm ROW_ID --reason expected_behavior_change
+   ```
+
+   Reasons: `expected_behavior_change`, `example_is_wrong`, `known_flaky`, `other`. Only armed
+   rows can be disarmed; the row returns to `known_failure`. An unknown or non-armed id writes
+   nothing. Do not combine `--disarm` with `--module`, `--config` or `--only-id`.
+
+`confirm` exit codes: 0 done; 1 other failure; 2 bad function, config or options; 3 the file is
+missing, corrupt, or edited by hand (nothing written); 4 stopped early by `--max-cost`.
+Output has counts and ids, never example content. Anything your code or the SDK prints while it
+runs is suppressed and counted on stderr; `--show-output` prints it on stderr and it may
+contain example content.
+
+Keep the claim small: a regression set holds the examples you chose to keep. It shows that those
+examples did not get worse under the repeats you ran, not that the agent is safe. To gate it in CI with
+`traigent regression check`, read [`references/regression-check-ci.md`](references/regression-check-ci.md).
+
 ## JSONL format and holdout discipline
 
-Use one JSON object per line. Put model inputs under `input` or `input_data`, the expected answer under `expected_output` or an accepted alias, and non-label context in `metadata`.
+Use one JSON object per line. Give every row a stable, unique top-level `"id"` (assigned once, kept when rows are reordered or edited): the custom-evaluator templates in `traigent-eval-build` require it and validate the whole file before any model call; for an existing id-less file run its `assign_row_ids`. Built-in id-less flows still work. Put model inputs under `input` or `input_data`, the expected answer under `expected_output` or an accepted alias, and non-label context in `metadata`.
 
 `eval/tuning.jsonl` — the file `eval_dataset` names:
 
 ```json
-{"input": {"question": "What is the refund window for annual plans?"}, "expected_output": "Annual plans are refundable within 30 days.", "metadata": {"split": "tune", "source": "reviewed-policy", "task": "qa"}}
+{"id": "qa-001", "input": {"question": "What is the refund window for annual plans?"}, "expected_output": "Annual plans are refundable within 30 days.", "metadata": {"split": "tune", "source": "reviewed-policy", "task": "qa"}}
 ```
 
 `eval/holdout.jsonl` — a separate file the search is never given (see the holdout rules below):
 
 ```json
-{"input": {"question": "Can I pause a monthly subscription?"}, "expected_output": "Monthly subscriptions can be paused from billing settings.", "metadata": {"split": "holdout", "source": "curated-support", "task": "qa"}}
+{"id": "qa-002", "input": {"question": "Can I pause a monthly subscription?"}, "expected_output": "Monthly subscriptions can be paused from billing settings.", "metadata": {"split": "holdout", "source": "curated-support", "task": "qa"}}
 ```
 
 Declare where each row came from twice: `source` (or `provenance`) for the **question** — a word
@@ -159,7 +274,7 @@ flat `{"input": "...", "output": "..."}` is just this contract with scalar value
 |---|---|---|
 | `input` (or `input_data`) | `example.input_data` | required; the value can be a scalar **or a nested dict**. Called as `func(**input_data)` when it is a dict. |
 | **gold key** (first match) | `example.expected_output` | the value can be a scalar **or a nested dict** (then index it, e.g. `expected["sql"]`). |
-| every **other top-level key** | `example.metadata[<key>]` | this is how a **per-example side field** (e.g. `db_path`) reaches a scorer. A row that carries its own `metadata` object is **merged** into `example.metadata` on `traigent>=0.28.0` (so `example.metadata["split"]` works, and on a key collision the nested value wins over the row's top-level key); on 0.24.0-0.27.0 it lands one level down at `example.metadata["metadata"]["split"]` (Traigent/Traigent#1768). A scorer that must run on both sides of 0.28.0 reads both shapes. |
+| every **other top-level key** | `example.metadata[<key>]` | this is how a **per-example side field** (e.g. `db_path`) reaches a scorer. A row that carries its own `metadata` object is **merged** into `example.metadata` on SDK 0.28.0 or newer (so `example.metadata["split"]` works, and on a key collision the nested value wins over the row's top-level key); on 0.24.0-0.27.0 it lands one level down at `example.metadata["metadata"]["split"]` (Traigent/Traigent#1768). A scorer that must run on both sides of 0.28.0 reads both shapes. |
 
 **Accepted gold-key aliases**, in first-match order (SDK `evaluators/base.py` `_EXPECTED_OUTPUT_FIELDS`):
 `output`, `expected`, `expected_output`, `answer`, `target`, `label`. Pick **one** per row.
@@ -167,7 +282,7 @@ flat `{"input": "...", "output": "..."}` is just this contract with scalar value
 So a nested, execution-scored row is fully supported:
 
 ```json
-{"input": {"question": "...", "schema": "CREATE TABLE ...", "db_id": "sales"}, "output": {"sql": "SELECT COUNT(*) FROM customers;"}, "db_path": "data/sales.db"}
+{"id": "qa-003", "input": {"question": "...", "schema": "CREATE TABLE ...", "db_id": "sales"}, "output": {"sql": "SELECT COUNT(*) FROM customers;"}, "db_path": "data/sales.db"}
 ```
 
 Here `input` → `example.input_data` (the nested dict), `output` → `example.expected_output`
@@ -197,11 +312,14 @@ Holdout rules:
 
 ### Next holdout (replacing a spent one)
 
-A holdout that was used for selection, or whose rows were inspected, is spent. Several rounds
+A holdout that was used for selection is spent, and so is one whose scores or rows were fed back
+into changes to the system. Reading rows for label quality is not by itself selection: record who
+saw what and whether it influenced any change, and say so beside the holdout number. A holdout
+reviewed only for label correctness, with no adaptation to it, can stay a holdout. Several rounds
 will spend it; replace it by this procedure instead of reusing it or inventing a rule:
 
 - Record what was spent: the row ids, their time range, and their group keys.
-- Build the new holdout only from rows never scored or inspected (normally a later time window),
+- Build the new holdout only from rows never scored or used to adapt the system (normally a later time window),
   disjoint from the spent rows by id **and** group key.
 - Spent rows may move into tuning.
 - Name the round beside every number the new holdout produces ("holdout round 2"). Numbers from
@@ -323,7 +441,7 @@ results = answer.optimize_with_guidance(
 
 ## Reflect on Hard Examples (Server-Flagged)
 
-Requires `traigent>=0.24.0`.
+Requires `traigent>=0.37.0`.
 
 Use this after a Traigent run when the server has identified hard, weak, or
 broken examples and the user wants to improve the agent, prompt, skill, or
@@ -425,9 +543,11 @@ Relevant backend endpoints:
 | Endpoint | Use |
 |---|---|
 | `POST /api/v1/datasets/generate` | Create a new generated dataset from instructions or seeds. |
-| `POST /api/v1/datasets/{id}/generate-examples` | Add generated examples to an existing dataset. |
-| `GET /api/v1/datasets/{id}/examples` | Read examples for review or export. |
-| `POST /api/v1/datasets/{id}/examples` | Add reviewed examples. |
+| `POST /api/v1/projects/{project_id}/dataset-generations` | Add generated examples to an existing dataset; send its id as `dataset_id` in the JSON body. |
+| `GET /api/v1/projects/{project_id}/datasets/{id}/examples` | Read examples for review or export. |
+| `POST /api/v1/projects/{project_id}/datasets/{id}/examples` | Add reviewed examples. |
+
+The two generation routes require the deployment's hosted content generation capability. It is off by default on the SaaS deployment and is enabled per deployment (for example self-hosted), so these routes are refused when it is off. Generation stores the generation inputs (instructions, seeds and the examples produced) on Traigent's servers and uses Traigent-held model accounts. The `examples` routes do not use this capability, and they are addressed under an explicit project (`{project_id}`).
 
 Prefer client-side synthesis when data-handling review is incomplete, no account is configured, or the user has not approved paid work.
 
@@ -436,7 +556,7 @@ Prefer client-side synthesis when data-handling review is incomplete, no account
 `ExampleInsightsClient` can ask the backend to compute and return example-scoring metadata for a completed run. This requires a Traigent account/backend.
 
 <!-- PROTECTED -->
-Important honesty point: the backend redacts proprietary scoring signals. The client receives non-signal metadata such as example ids, sample counts, algorithm version, scored flags, and quality-job status. Do not teach or infer hidden difficulty, informativeness, or ambiguity values from the client response. The ranked and flagged "examples to review" surface (`analytics_get_example_insights` / `GET /api/v1/analytics/runs/{run_id}/example-insights`) is likewise non-signal: it conveys review urgency, enum flags, and a suggested action — never raw scores, formulas, or composite values.
+Important honesty point: the backend redacts proprietary scoring signals. The client receives non-signal metadata such as example ids, sample counts, algorithm version, scored flags, and quality-job status. Do not teach or infer hidden difficulty, informativeness, or ambiguity values from the client response. The ranked and flagged "examples to review" surface (`analytics_get_example_insights` / `GET /api/v1/projects/{project_id}/analytics/runs/{run_id}/example-insights`) is likewise non-signal: it conveys review urgency, enum flags, and a suggested action — never raw scores, formulas, or composite values.
 <!-- /PROTECTED -->
 
 The `analytics_get_example_insights` MCP tool needs the analytics MCP server installed and registered with your coding assistant first; see the analyze-results skill, "Prerequisites (one time)". The REST route works without it.
@@ -448,7 +568,7 @@ The `analytics_get_example_insights` MCP tool needs the analytics MCP server ins
 > | No (default) | `from traigent.analytics import ExampleInsightsClient` |
 > | Yes | The core shim defers to the plugin and stops exposing the class, so the line above raises `ImportError`. Either `pip uninstall traigent-analytics`, or use the deep import `from traigent.analytics.example_insights import ExampleInsightsClient`, which works with or without the plugin (verified). |
 
-`ExampleInsightsClient` takes the **`/api/v1` base** (`https://portal.traigent.ai/api/v1`), while `BackendAnalyticsClient` and `traigent plan --backend-url` take the **origin** (`https://portal.traigent.ai`) — mixing the two gives a 405 or a doubled path (full table in `traigent-setup-audit`).
+`ExampleInsightsClient` takes the **origin** (`https://portal.traigent.ai`), like `BackendAnalyticsClient` and `traigent plan --backend-url`; a path such as `/api/v1` raises `ValueError`. It also needs the project that owns the run: pass `project_id` or set `TRAIGENT_PROJECT_ID`, or the request is refused before it is sent. This needs SDK `0.37.0` or newer (full table in `traigent-setup-audit`).
 
 ```python
 from traigent.analytics import ExampleInsightsClient
@@ -458,8 +578,9 @@ async def compute_example_scores(run_id: str) -> dict:
     # all async — await each one (a common mistake is calling them unawaited
     # at module scope, which yields un-subscriptable coroutine objects).
     async with ExampleInsightsClient(
-        backend_url="https://portal.traigent.ai/api/v1",
-        api_key="uk_...",
+        backend_url="https://portal.traigent.ai",
+        project_id="your-project-id",  # or set TRAIGENT_PROJECT_ID
+        # api_key is read from the TRAIGENT_API_KEY environment variable; never inline a key.
     ) as client:
         job = await client.compute_scores(experiment_run_id=run_id)
         status = await client.get_job_status(job_id=job["job_id"])
@@ -475,14 +596,14 @@ Example-scoring endpoints:
 
 | Endpoint | Use |
 |---|---|
-| `POST /api/v1/analytics/example-scoring/{run_id}/compute` | Start scoring for a completed run. |
-| `GET /api/v1/analytics/example-scoring/{run_id}/scores` | Read per-example scoring metadata. |
-| `GET /api/v1/analytics/example-scoring/{run_id}/dataset-quality` | Read dataset-level quality metadata. |
-| `GET /api/v1/analytics/runs/{run_id}/example-insights` | Read ranked and flagged examples to review (IP-safe: review_priority, suspicious_flags, recommended_action). |
+| `POST /api/v1/projects/{project_id}/example-scoring/{run_id}/compute` | Start scoring for a completed run. |
+| `GET /api/v1/projects/{project_id}/example-scoring/{run_id}/scores` | Read per-example scoring metadata. |
+| `GET /api/v1/projects/{project_id}/example-scoring/{run_id}/dataset-quality` | Read dataset-level quality metadata. |
+| `GET /api/v1/projects/{project_id}/analytics/runs/{run_id}/example-insights` | Read ranked and flagged examples to review (IP-safe: review_priority, suspicious_flags, recommended_action). |
 
 ### Examples to review (ranked & flagged)
 
-When a run completes, the `analytics_get_example_insights` MCP tool (or `GET /api/v1/analytics/runs/{run_id}/example-insights`) returns up to 100 examples ranked by review urgency — no raw scores or formulas are exposed. The summary includes `dataset_quality` (low | medium | high) and flag-type counts. Each example row carries:
+When a run completes, the `analytics_get_example_insights` MCP tool (or `GET /api/v1/projects/{project_id}/analytics/runs/{run_id}/example-insights`) returns up to 100 examples ranked by review urgency — no raw scores or formulas are exposed. The summary includes `dataset_quality` (low | medium | high) and flag-type counts. Each example row carries:
 
 | Field | Values |
 |---|---|
@@ -497,7 +618,7 @@ When a run completes, the `analytics_get_example_insights` MCP tool (or `GET /ap
 
 1. Run a mock/offline smoke check.
 2. Run a small tuning pass with a fixed tuning slice and explicit cost limit.
-3. Pull examples to review from `GET /api/v1/analytics/runs/{run_id}/example-insights` (MCP: `analytics_get_example_insights`); work them in `review_priority` order and act on each `suspicious_flag` using the table below.
+3. Pull examples to review from `GET /api/v1/projects/{project_id}/analytics/runs/{run_id}/example-insights` (MCP: `analytics_get_example_insights`); work them in `review_priority` order and act on each `suspicious_flag` using the table below.
 4. Synthesize harder or more diverse examples around those weak examples.
 5. Human-review synthetic labels and metadata before adding them to the tuning slice.
 6. Re-run on the enlarged tuning slice.
@@ -521,7 +642,7 @@ Flag-to-curation-action guide for step 3:
 - Synthetic examples are useful coverage candidates until reviewed; do not treat them as independent holdout evidence.
 - Backend example-scoring client output is non-signal metadata. Do not describe redacted proprietary signals as available.
 - Backend example-scoring (via `ExampleInsightsClient`) reports properties of examples. The evaluator-quality audit (via the server-side evaluator-audit action) reports properties of evaluators. These are separate surfaces — scoring a dataset does not validate the evaluator, and auditing the evaluator does not score the dataset.
-- Ranked and flagged "examples to review" rows (from `analytics_get_example_insights` / `GET /api/v1/analytics/runs/{run_id}/example-insights`) are non-signal: they convey review urgency (`review_priority`), enum flags (`suspicious_flags`), and a suggested action (`recommended_action`) — not quality scores, formulas, or composite values.
+- Ranked and flagged "examples to review" rows (from `analytics_get_example_insights` / `GET /api/v1/projects/{project_id}/analytics/runs/{run_id}/example-insights`) are non-signal: they convey review urgency (`review_priority`), enum flags (`suspicious_flags`), and a suggested action (`recommended_action`) — not quality scores, formulas, or composite values.
 - A holdout result supports a claim only for the task distribution represented by that holdout slice.
 
 ## See Also
@@ -530,9 +651,8 @@ Flag-to-curation-action guide for step 3:
 - `traigent-eval-choose-metric` - choosing objectives before labeling examples
 - `traigent-eval-build` - implementing scoring functions and custom evaluators
 - `traigent-boost-agent` - end-to-end optimization workflow for an existing agent
-- `traigent-analyze-guidance` - fetch server recommendations
-- `traigent-analyze-guidance` - fetch and confirm the next service plan
-- `traigent-analyze-guidance` - local result inspection when the user requests it
+- `traigent-analyze-guidance` - fetch and confirm the service run-plan before a run and the next-step brief after one
+- `traigent-analyze-results` - local result inspection when the user requests it
 
 <!-- Reserved: managed longitudinal-guidance region. Step-level edits must not write here. -->
 <!-- SLOW_UPDATE -->

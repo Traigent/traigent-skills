@@ -816,6 +816,8 @@ def _observe_execute(case: dict) -> dict:
     args = argparse.Namespace(
         approve=list(case.get("approve", [])),
         run_id=case.get("run_id"),
+        run_ref=case.get("run_ref"),
+        project_id=case.get("project_id", "proj_pin"),
         cost_limit=case.get("cost"),
         timeout=12.5,
         receipt=None,

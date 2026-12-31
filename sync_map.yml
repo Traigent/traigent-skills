@@ -105,7 +105,7 @@ skills:
     # the `traigent local sync` command taught below ships in traigent>=0.20.0.
     min_sdk_version: "0.24.0"
     backend_prefixes:
-      - /api/v1/experiment-groups
+      - /api/v1/projects/{project_id}/experiment-groups
     modules:
       - traigent.api.types
       - traigent.core.optimized_function
@@ -120,6 +120,10 @@ skills:
       - docs/architecture/integrations-inventory.md
 
   traigent-debugging:
+    # `traigent regression` and the repeat-outcome report taught here ship in
+    # traigent>=0.34.1 (the first PyPI release with them). CLI facts have no
+    # per-file floor, so the whole skill is floored.
+    min_sdk_version: "0.34.1"
     env_version_floors:
       # TRAIGENT_LOG_LEVEL ships in traigent>=0.13.0 (utils/logging.py); the
       # skill notes the version requirement in prose next to the variable.
@@ -156,8 +160,12 @@ skills:
       # skill text states the 0.31.0 requirement in prose next to it.
       TRAIGENT_COST_PREFLIGHT_MOCK_EXEMPT: "0.31.0"
     min_sdk_version: "0.24.0"
+    python_version_floors:
+      # ExampleInsightsClient takes the origin and project_id from 0.37.0;
+      # the reference states the requirement in prose next to the example.
+      references/insights-and-iteration.md: "0.37.0"
     backend_prefixes:
-      - /api/v1/analytics/runs
+      - /api/v1beta/projects
     modules:
       - traigent.config_generator
       - traigent.api.decorators
@@ -197,27 +205,16 @@ skills:
   # (curate-dataset, plus the reflect-on-hard-examples skill), folded in
   # during the 2026-07 taxonomy consolidation.
   traigent-dataset-curate:
-    # The skill targets the released floor. The cold-start reference documents
-    # traigent.generation.coldstart, which does not exist below 0.27.0, so it
-    # carries a PER-FILE floor rather than a min_sdk_version bump: raising the
-    # skill's floor would gate the whole skill -- every other fact in it is
-    # valid at 0.24.0 -- and would pin a bucket to this skill's own floor,
-    # which is not what `current_released_sdk_version` in tests/README.md is
-    # for.
-    min_sdk_version: "0.24.0"
-    python_version_floors:
-      # traigent.generation.coldstart lands in 0.27.0, published to PyPI on
-      # 2026-09-02T22:21:48Z. Below that floor every import in this reference
-      # fails, so its facts are only collected in buckets >= 0.27.0; the file
-      # states the requirement in prose at the top. Since
-      # current_released_sdk_version reached 0.27.0 those facts are verified
-      # against a released wheel, not by develop-contracts alone.
-      references/cold-start.md: "0.27.0"
+    # `traigent regression` and the repeat-outcome report taught here ship in
+    # traigent>=0.34.1 (the first PyPI release with them). CLI facts have no
+    # per-file floor, so the whole skill is floored.
+    # SKILL.md's ExampleInsightsClient example passes the origin and project_id,
+    # which 0.35.0 does not accept; SKILL.md cannot carry a per-file floor.
+    min_sdk_version: "0.37.0"
     backend_prefixes:
       - /api/v1/datasets
-      - /api/v1/analytics/example-scoring
-      - /api/v1/analytics/experiments
-      - /api/v1/analytics/runs
+      - /api/v1/projects
+      - /api/v1beta/projects
       # references/cold-start.md teaches POST /api/v1/guidance/cold-start-plan as
       # the backend half of build_cold_start_eval_set. Declaring the prefix makes
       # that endpoint claim blocking against the route snapshot instead of an
@@ -266,7 +263,8 @@ skills:
       # SKILL.md, which stays unfloored.
       references/task-type.md: "0.28.0"
     backend_prefixes:
-      - /api/v1/analytics/runs
+      - /api/v1/projects
+      - /api/v1beta/projects
     modules:
       - traigent.api.decorators
       - traigent.api.types
@@ -300,11 +298,14 @@ skills:
   # consolidation.
   traigent-analyze-guidance:
     min_sdk_version: "0.21.3"
+    python_version_floors:
+      # ExampleInsightsClient takes the origin and project_id from 0.37.0;
+      # the reference states the requirement in prose.
+      references/example-insights.md: "0.37.0"
     backend_prefixes:
-      - /api/v1/experiment-runs
+      - /api/v1beta/projects
       - /api/v1/optimization-comparisons
-      - /api/v1/analytics/example-scoring
-      - /api/v1/analytics/runs
+      - /api/v1/projects
     modules:
       - traigent.api.decorators
       - traigent.core.optimized_function
@@ -360,13 +361,12 @@ skills:
     # Raising it drops that bucket and reds that test; keep 0.27.0 a bucket
     # another way first.
     min_sdk_version: "0.27.0"
-    # Tier 2 teaches these backend families directly: the analytics readers, the
+    # Tier 2 teaches these backend families directly: the project-addressed analytics readers, the
     # experiments listing and the experiment-runs listing that turn an experiment
     # into the portal run id every reader needs.
     backend_prefixes:
-      - /api/v1/analytics
-      - /api/v1/experiment-runs
-      - /api/v1/experiments
+      - /api/v1/projects
+      - /api/v1beta/projects
     sdk_paths:
       - traigent/cli/main.py
       - traigent/cli/function_discovery.py

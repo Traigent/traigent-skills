@@ -37,7 +37,7 @@ Use example-side evidence when aggregate scores hide where the candidate wins or
 
 > **Import note (verified against SDK 0.18.x):** `ExampleInsightsClient` ships in the core SDK at `traigent.analytics` — no separate install required. The module's own `DeprecationWarning` points at the separate `traigent-analytics` plugin, but that plugin does not export `ExampleInsightsClient` (`from traigent_analytics import ExampleInsightsClient` raises `ImportError`); use the core import below and ignore the warning for this class. **Caveat if you HAVE installed the plugin:** the core shim then defers to the plugin and stops exposing this class, so the import below itself raises `ImportError` — uninstall the plugin or use the deep import `from traigent.analytics.example_insights import ExampleInsightsClient` (works with or without the plugin, verified).
 
-`ExampleInsightsClient` takes the **`/api/v1` base** (`https://portal.traigent.ai/api/v1`), while `BackendAnalyticsClient` and `traigent plan --backend-url` take the **origin** (`https://portal.traigent.ai`) — mixing the two gives a 405 or a doubled path (full table in `traigent-setup-audit`).
+`ExampleInsightsClient` takes the **origin** (`https://portal.traigent.ai`), like `BackendAnalyticsClient` and `traigent plan --backend-url`; a path such as `/api/v1` raises `ValueError`. It also needs the project that owns the run: pass `project_id` or set `TRAIGENT_PROJECT_ID`, or the request is refused before it is sent. Requires `traigent>=0.37.0` (full table in `traigent-setup-audit`).
 
 ```python
 from traigent.analytics import ExampleInsightsClient
@@ -45,11 +45,13 @@ from traigent.analytics import ExampleInsightsClient
 
 async def fetch_example_insights(
     run_id: str,
-    backend_url: str,
+    backend_url: str,  # the origin, e.g. https://portal.traigent.ai
+    project_id: str,  # the portal project that owns the run
     api_key: str | None = None,
 ) -> dict:
     async with ExampleInsightsClient(
         backend_url=backend_url,
+        project_id=project_id,
         api_key=api_key,
         timeout=60.0,
     ) as client:
@@ -67,7 +69,7 @@ With that approval: `job = await client.compute_scores(experiment_run_id=run_id)
 
 Use these outputs to target curation or audit work, not to claim hidden causal explanations.
 
-The `analytics_get_example_insights` MCP tool (or `GET /api/v1/analytics/runs/{run_id}/example-insights`) provides a ranked and flagged complement: up to 100 rows ordered by `review_priority` (critical | high | medium | low), each with `suspicious_flags` and a `recommended_action`. This surface is non-signal — it ranks by review urgency and provides enum flags, not raw scores or formulas. Use the flag-to-action guide below when acting on these rows.
+The `analytics_get_example_insights` MCP tool (or `GET /api/v1/projects/{project_id}/analytics/runs/{run_id}/example-insights`) provides a ranked and flagged complement: up to 100 rows ordered by `review_priority` (critical | high | medium | low), each with `suspicious_flags` and a `recommended_action`. This surface is non-signal — it ranks by review urgency and provides enum flags, not raw scores or formulas. Use the flag-to-action guide below when acting on these rows.
 The MCP tool needs the analytics MCP server installed and registered once; see the analyze-results skill → "Prerequisites (one time)". The REST route works without it.
 
 ## Symptom-to-Next-Step Table

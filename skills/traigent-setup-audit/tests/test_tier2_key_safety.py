@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 
 from conftest import recorded_argv, run_tier2
-from tier2_fake_backend import RUN_ID, FakeBackend
+from tier2_fake_backend import FakeBackend, PROJECT_ID, RUN_ID, RUN_REF
 
 
 def all_output(completed, *paths: Path) -> str:
@@ -27,7 +27,7 @@ def all_output(completed, *paths: Path) -> str:
 def test_the_key_is_absent_from_the_offer(
     healthy_tier1: Path, sentinel_key: str
 ) -> None:
-    completed = run_tier2("--from-audit", str(healthy_tier1), "--list-runs")
+    completed = run_tier2("--from-audit", str(healthy_tier1), "--list-runs", "--project-id", PROJECT_ID)
     assert completed.returncode == 0, completed.stderr
     assert sentinel_key not in all_output(completed)
     # The NAME is reported, so the user knows a key is configured.
@@ -43,10 +43,11 @@ def test_the_key_is_absent_from_every_run_mode_output(
         completed = run_tier2(
             "--from-audit", str(healthy_tier1),
             "--backend-url", backend.url,
-            "--run-id", RUN_ID,
+            "--run-id", RUN_ID, "--project-id", PROJECT_ID,
             "--approve", "evaluator-quality",
             "--approve", "example-insights",
             "--approve", "example-scoring",
+            "--run-ref", RUN_REF,
             "--approve", "decision-brief",
             "--receipt", str(receipt),
             "--json", str(record),
@@ -64,7 +65,7 @@ def test_a_server_that_echoes_the_key_back_is_not_relayed(
         completed = run_tier2(
             "--from-audit", str(healthy_tier1),
             "--backend-url", backend.url,
-            "--run-id", RUN_ID,
+            "--run-id", RUN_ID, "--project-id", PROJECT_ID,
             "--approve", "evaluator-quality",
             "--receipt", str(receipt),
         )
@@ -81,7 +82,7 @@ def test_the_sentinel_check_is_not_vacuous(
         completed = run_tier2(
             "--from-audit", str(healthy_tier1),
             "--backend-url", backend.url,
-            "--run-id", RUN_ID,
+            "--run-id", RUN_ID, "--project-id", PROJECT_ID,
             "--approve", "evaluator-quality",
         )
         assert completed.returncode == 0, completed.stderr

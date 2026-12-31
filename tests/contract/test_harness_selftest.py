@@ -348,3 +348,26 @@ def test_misspelled_kwarg_on_a_closed_kwargs_target_is_dead_teaching(
             verify_python_fact(fact, repo_root=None, sdk_version="installed")
     except pytest.skip.Exception as exc:
         pytest.fail(f"the kwargs gate skipped {target} instead of checking it: {exc}")
+
+
+def test_group_command_options_are_checked_against_its_own_help(tmp_path) -> None:
+    from .test_env_and_cli import _assert_taught_flags_exist
+
+    fake = tmp_path / "traigent"
+    fake.write_text(
+        "#!/bin/sh\n"
+        'if [ "$2" = check ]; then echo "  --module TEXT"; '
+        "else printf 'Usage:\\n\\nCommands:\\n  check  Run.\\n'; fi\n",
+        encoding="utf-8",
+    )
+    fake.chmod(0o755)
+    fact = ContractFact(kind="cli", skill="s", path=tmp_path / "SKILL.md", line=1)
+
+    _assert_taught_flags_exist(
+        fact, fake, "traigent regression check --module a:b", tmp_path, "test"
+    )
+    for wrong in ("--modul", "--nope"):
+        with pytest.raises(AssertionError, match=wrong):
+            _assert_taught_flags_exist(
+                fact, fake, f"traigent regression check {wrong}", tmp_path, "test"
+            )

@@ -1,9 +1,9 @@
 {
   "schema": "skill-provenance/v1",
-  "doc_hash": "34ba7984c02440c4",
+  "doc_hash": "96469bf75d8bf5d1",
   "reference_hashes": {
     "references/dspy.md": "0fd57632631c7d1e",
-    "references/langchain.md": "96ea626b7e44af90",
+    "references/langchain.md": "ab5495c81b8ce3ca",
     "references/litellm.md": "b4adcba1828166af"
   },
   "entries": [
@@ -33,7 +33,7 @@
       "timestamp": "2026-07-08T00:00:00Z",
       "doc_before_hash": "2bf7d398b0a7dc94",
       "doc_after_hash": "c136eb9cba89e3f5",
-      "note": "warn that reasoning models' hidden tokens consume max_tokens before answer text — give >=1024-2048 headroom in sweeps (Traigent/traigent-skills#179)",
+      "note": "warn that reasoning models' hidden tokens consume max_tokens before answer text \u2014 give >=1024-2048 headroom in sweeps (Traigent/traigent-skills#179)",
       "source_type": "human"
     },
     {
@@ -202,14 +202,14 @@
       "source_type": "agent"
     },
     {
-      "edit_id": "router-entry-75-traigent-setup-integrations-2026-11-02",
+      "edit_id": "skills-improve-2026-11-09",
       "op": "manual_edit",
       "status": "accepted",
       "run_id": null,
-      "timestamp": "2026-11-02T00:00:00Z",
+      "timestamp": "2026-11-09T00:00:00Z",
       "doc_before_hash": "843c24a697d80a69",
-      "doc_after_hash": "34ba7984c02440c4",
-      "note": "Replace the removed lifecycle-skill citation with the skill that owns dry-run-first and cost approval (#75), rebased onto current main.",
+      "doc_after_hash": "96469bf75d8bf5d1",
+      "note": "Auto-override fixed in 0.28.0; lifecycle-skill reference fixed.",
       "source_type": "agent"
     }
   ]

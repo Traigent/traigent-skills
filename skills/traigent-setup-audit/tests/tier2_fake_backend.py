@@ -35,10 +35,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 SENTINEL_KEY = "traigent-setup-audit-sentinel-not-a-key"
 
 RUN_ID = "a7db1575-4d8a-450e-84b1-c8c08627b19b"
+RUN_REF = "experiment_run_0123456789abcdef0123456789abcdef"
 EXPERIMENT_ID = "cbb7bf81-06cb-4677-aa82-19bf8627afab"
 PROJECT_ID = "project_personal_66c1223ef6a64ce8a7cce5fbeb777479"
 # A LOCAL session id. Not a portal run id; 404s on every analytics endpoint.
 LOCAL_SESSION_ID = "tv0_local_session_0001"
+# Sits in the results rows: the reference lookup must never show or record it.
+RESULTS_ROW_CANARY = "results-row-canary-5f1c"
 
 
 def evaluator_quality(run_id: str) -> dict:
@@ -157,6 +160,7 @@ def experiment_runs(run_id: str) -> dict:
             "runs": [
                 {
                     "run_id": run_id,
+                    "experiment_run_ref": RUN_REF,
                     "status": "completed",
                     "completed_at": "2026-09-13T09:12:00Z",
                     "description": "8 configuration runs",
@@ -229,7 +233,11 @@ class FakeBackend:
         bad_envelope: bool = False,
         error_status: int | None = None,
         echo_key_in_error: bool = False,
+        project_id: str = PROJECT_ID,
+        run_ref: object = RUN_REF,
     ) -> None:
+        self.run_ref = run_ref
+        self.project_id = project_id
         self.run_id = run_id
         self.computed = computed
         self.experiments_in_reply = experiments_in_reply
@@ -265,7 +273,9 @@ class FakeBackend:
 
     # -- routing -----------------------------------------------------------
 
-    def respond(self, method: str, route: str, headers) -> tuple[int, object]:
+    def respond(
+        self, method: str, route: str, headers
+    ) -> tuple[int, object]:
         if self.error_status is not None:
             body = {"success": False, "error": {"message": "upstream failure"}}
             if self.echo_key_in_error:
@@ -282,30 +292,56 @@ class FakeBackend:
             return 200, {"data": "status: excellent, evaluator: reliable"}
 
         parts = [part for part in route.strip("/").split("/") if part]
-        if parts[:3] == ["api", "v1", "experiments"] and method == "GET":
-            return 200, experiments_page(self.experiments_in_reply, self.experiment_id)
-        if parts[:3] == ["api", "v1", "experiment-runs"] and parts[-1:] == ["runs"]:
-            return 200, experiment_runs(self.run_id)
-        if parts[:4] == ["api", "v1", "analytics", "runs"] and len(parts) == 6:
-            if parts[4] != self.run_id:
+        # The project-addressed readers answer only for ``project_id``: another
+        # project (or the retired account-wide address) is a 404, so a script that
+        # drops or swaps the project cannot pass.
+        if parts[:3] == ["api", "v1beta", "projects"] and len(parts) > 3:
+            if parts[3] != self.project_id:
                 return 404, self._not_found()
-            tail = parts[5]
-            if tail == "evaluator-quality":
-                return 200, evaluator_quality(parts[4])
-            if tail == "example-insights":
-                return 200, example_insights(parts[4])
-            if tail == "decision-payload":
-                return 200, decision_payload(parts[4])
-        if parts[:4] == ["api", "v1", "analytics", "example-scoring"]:
-            tail = parts[5] if len(parts) > 5 else ""
-            if tail == "compute" and method == "POST":
-                # OBSERVED 2026-09-13: HTTP 500. Wired here so a test can prove
-                # the skill never reaches it, not so a test can use it.
-                self.compute_calls += 1
-                return 500, {"success": False,
-                             "error": {"message": "internal server error"}}
-            if parts[4] != self.run_id:
+            rest = parts[4:]
+            if rest == ["experiments"] and method == "GET":
+                return 200, experiments_page(self.experiments_in_reply,
+                                             self.experiment_id)
+        if parts[:3] == ["api", "v1", "projects"] and len(parts) > 3:
+            if parts[3] != self.project_id:
                 return 404, self._not_found()
+            rest = parts[4:]
+            if rest[:2] == ["analytics", "runs"] and len(rest) == 4:
+                if rest[2] != self.run_id:
+                    return 404, self._not_found()
+                if rest[3] == "evaluator-quality":
+                    return 200, evaluator_quality(rest[2])
+                if rest[3] == "example-insights":
+                    return 200, example_insights(rest[2])
+            if (len(rest) == 3 and rest[0] == "experiment-runs"
+                    and rest[2] == "results" and method == "GET"):
+                if rest[1] != self.run_id:
+                    return 404, self._not_found()
+                # A bare object, not the envelope.
+                return 200, {"experiment_run_ref": self.run_ref,
+                             "results": [{"output": RESULTS_ROW_CANARY}],
+                             "page": 1, "per_page": 1, "total": 8}
+            if (len(rest) == 3 and rest[0] == "experiment-runs"
+                    and rest[2] == "decision-payload"):
+                if rest[1] != RUN_REF:
+                    return 404, self._not_found()
+                return 200, decision_payload(self.run_id)
+            if rest == ["experiment-runs"]:
+                return 200, experiment_runs(self.run_id)
+            if rest[:1] == ["example-scoring"]:
+                return self._example_scoring(method, rest[1:])
+        return 404, self._not_found()
+
+    def _example_scoring(self, method: str, rest: list[str]) -> tuple[int, object]:
+        """``rest`` is what follows ``example-scoring``: the run id and a leaf."""
+        tail = rest[1] if len(rest) > 1 else ""
+        if tail == "compute" and method == "POST":
+            # OBSERVED 2026-09-13: HTTP 500. Wired here so a test can prove
+            # the skill never reaches it, not so a test can use it.
+            self.compute_calls += 1
+            return 500, {"success": False,
+                         "error": {"message": "internal server error"}}
+        if rest[:1] == [self.run_id]:
             if tail == "summary":
                 return 200, scoring_summary(self.computed)
             if tail == "dataset-quality":
