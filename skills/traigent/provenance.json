@@ -1,6 +1,6 @@
 {
   "schema": "skill-provenance/v1",
-  "doc_hash": "92c34a175335314e",
+  "doc_hash": "036b8bfd7caf1b90",
   "entries": [
     {
       "edit_id": "router-entry-75-2026-10-08",
@@ -143,6 +143,17 @@
       "doc_before_hash": "e1577373b7b14f1d",
       "doc_after_hash": "92c34a175335314e",
       "note": "Follow the portal decision brief's single recommended action; make result and variable-importance detail skills conditional on user request or a supported brief drilldown.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "router-entry-75-stress-test-2027-01-01",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2027-01-01T00:00:00Z",
+      "doc_before_hash": "92c34a175335314e",
+      "doc_after_hash": "036b8bfd7caf1b90",
+      "note": "Stress test before release: stop when an owner skill is missing; make no service call while detecting the state; name the agent in every checkpoint row; keep raw error text out of blocked rows; count the dry run as free only when mock mode covers the client; recognise a JavaScript agent by its files; route guided first runs and paid runs missing from the portal correctly; offer the guided first run for an empty project; metric before evaluator.",
       "source_type": "agent"
     }
   ]

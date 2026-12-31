@@ -123,3 +123,67 @@ def test_description_has_no_bare_traigent_trigger() -> None:
     }
     assert "start traigent" in phrases
     assert "traigent" not in phrases
+
+
+def test_blocked_rows_hold_no_raw_error_text() -> None:
+    text = _text()
+    assert "**blocked** — the error's class and redacted first line" in text
+    assert "the exact error" not in text
+
+
+def test_a_checkpoint_counts_only_for_the_agent_it_names() -> None:
+    text = _text()
+    assert (
+        "checkpoint, agent (`file:function`), owner skill, status, evidence, date"
+        in text
+    )
+    assert "A row for a different agent function never counts" in text
+
+
+def test_dry_run_is_free_only_when_mock_mode_covers_the_client() -> None:
+    assert (
+        "the dry run once `traigent-boost-agent` Step 3 shows mock mode covers this agent's model client"
+        in _text()
+    )
+
+
+def test_detecting_the_state_does_not_call_the_service() -> None:
+    detect = _text().split("## 1. Detect the state", maxsplit=1)[1].split("## 2.")[0]
+    assert "Skip the live interaction-profile fetch" in detect
+    assert "until the user approves a step that contacts it" in detect
+
+
+def test_a_missing_owner_skill_stops_the_step() -> None:
+    text = _text()
+    assert "If the owner skill is not installed, stop there" in text
+    assert "never do its step from memory" in text
+
+
+def test_a_javascript_agent_is_recognised_without_the_sdk() -> None:
+    assert (
+        "its model calls are in JS/TS files, whether or not `@traigent/sdk` is in `package.json` yet"
+        in _text()
+    )
+
+
+def test_returning_run_routes_first_runs_and_unsynced_paid_runs() -> None:
+    routes = (
+        _text().split("**Returning run.**", maxsplit=1)[1].split("When the user has")[0]
+    )
+    unfinished = routes.index("an unfinished guided first run")
+    finished = routes.index("a finished guided first run")
+    assert unfinished < finished < routes.index("a portal-tracked run")
+    assert "resume it with `traigent-first-run`" in routes
+    assert (
+        "a paid run missing from the portal is not Mode C, and is not rerun" in routes
+    )
+
+
+def test_empty_project_offers_the_guided_first_run() -> None:
+    empty = (
+        _text()
+        .split("**Empty project.**", maxsplit=1)[1]
+        .split("**Existing agent.**")[0]
+    )
+    assert "the guided first run (`traigent-first-run`" in empty
+    assert "asks before any paid call" in empty

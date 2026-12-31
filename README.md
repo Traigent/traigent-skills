@@ -10,7 +10,7 @@ These skills work across **all major AI coding agents**: Claude Code, Cursor, Gi
 
 - Repository: `traigent-skills` — public source and cross-agent distribution.
 - Plugin: `traigent` — the installed product boundary; the shorter ID avoids `traigent-skills:traigent-*` repetition.
-- Skills: `traigent-<lifecycle>-<capability>` — portable names for clients that flatten or install individual skills.
+- Skills: `traigent-<lifecycle>-<capability>` — portable names for clients that flatten or install individual skills. The entry skill `traigent` is the one exception.
 - Metadata: `catalog/skills.json` plus `traigent-audience`, `traigent-topic`, `traigent-stage`, and `traigent-maturity` in every skill.
 
 ## Interaction policy
