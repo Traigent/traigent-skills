@@ -1,6 +1,6 @@
 {
   "schema": "skill-provenance/v1",
-  "doc_hash": "e73d5af5dff16391",
+  "doc_hash": "d4147c5992369540",
   "entries": [
     {
       "edit_id": "router-entry-75-2026-10-08",
@@ -187,6 +187,17 @@
       "doc_before_hash": "9c3f67e631dc34dc",
       "doc_after_hash": "e73d5af5dff16391",
       "note": "Code review before release: take the service host from the tool that makes the call; a declined lookup never repeats a paid run; a choice without a command can pass; the free dry-run rule also holds against a specialist; drop a repeated bullet and re-wrap the page.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "router-entry-75-review-code-2-2027-01-01",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2026-12-31T23:17:57Z",
+      "doc_before_hash": "e73d5af5dff16391",
+      "doc_after_hash": "d4147c5992369540",
+      "note": "Second code review: the file limits cover any file a checkpoint row cites, not only logs; a declined lookup still allows a new run the user asks for and approves; say so when there is no local result to read.",
       "source_type": "agent"
     }
   ]
