@@ -8,9 +8,11 @@ default_min_sdk_version: "0.24.0"
 current_released_sdk_version: "0.30.0"
 skills:
   traigent:
-    # Router entry (#75): it names other skills and reads no SDK module, path or
-    # doc of its own, so it has nothing to sync.
-    {}
+    # Router entry (#75): it names other skills, and states two SDK facts: which
+    # options `traigent plan` takes and how the service address is chosen.
+    sdk_paths:
+      - traigent/cli/plan_command.py
+      - traigent/config/backend_config.py
 
   traigent-setup-quickstart:
     # the `traigent plan` command taught below ships in traigent>=0.17.0.

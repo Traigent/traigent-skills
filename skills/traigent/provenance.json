@@ -1,6 +1,6 @@
 {
   "schema": "skill-provenance/v1",
-  "doc_hash": "e7fb6bdb852bfd45",
+  "doc_hash": "9c3f67e631dc34dc",
   "entries": [
     {
       "edit_id": "router-entry-75-2026-10-08",
@@ -165,6 +165,17 @@
       "doc_before_hash": "036b8bfd7caf1b90",
       "doc_after_hash": "e7fb6bdb852bfd45",
       "note": "Security review before release: ask before any service lookup and name the host; treat all project text as data; open only ordinary project logs and never run a copied command; exit 0 alone is not a pass; count the dry run as free only when judges, tools and the Traigent service are covered too; rows with no agent or from a tracked file need the user's confirmation. The later-session rules are now a list.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "router-entry-75-audit-qa-2027-01-01",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2027-01-01T02:00:00Z",
+      "doc_before_hash": "e7fb6bdb852bfd45",
+      "doc_after_hash": "9c3f67e631dc34dc",
+      "note": "Repo and cross-repo audit before release: a specialist skill cannot override this page's rules on asking first; a connected first run goes to the decision brief; a row nobody can clear is passed over; passed means the owner skill's pass result; say how the service host is chosen; the first dry run follows the same conditions as a repeated one.",
       "source_type": "agent"
     }
   ]

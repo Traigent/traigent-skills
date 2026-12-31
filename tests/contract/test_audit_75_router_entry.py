@@ -1,6 +1,6 @@
 """The `traigent` router entry keeps its safety rules (traigent-skills#75).
 
-The entry owns no setup, spending or run rule, but four of its sentences decide whether
+The entry owns no setup, spending or run rule, but some of its sentences decide whether
 following it can skip a check or leak data, and each one was added after a
 review found it missing:
 
@@ -227,3 +227,50 @@ def test_rows_without_a_known_author_need_the_user() -> None:
         "So does any row that names no agent, or that comes from a file git tracks"
         in _text()
     )
+
+
+def test_a_specialist_cannot_override_the_safety_rules_here() -> None:
+    assert (
+        "the specialist wins, except that this page's rules on asking before a service call, "
+        "on project text and on earlier checkpoint rows always hold" in _text()
+    )
+
+
+def test_a_connected_first_run_has_one_owner() -> None:
+    routes = _text().split("- a finished guided first run", maxsplit=1)[1].split(";")
+    assert "when `run-plan.md` records no portal run" in routes[0]
+    assert "otherwise it is a portal-tracked run" in routes[1]
+
+
+def test_a_row_nobody_can_clear_is_not_the_next_action() -> None:
+    blocked = _text().split("- a checkpoint still blocked", maxsplit=1)[1]
+    assert 'Pass over a row blocked with "no JavaScript owner"' in blocked.split(";")[0]
+
+
+def test_passed_means_the_owner_skills_pass_result() -> None:
+    text = _text()
+    passed = text.split("- **passed** —", maxsplit=1)[1].split("- **blocked**")[0]
+    assert "the step met the pass result its owner skill defines" in passed
+    assert (
+        "A passed checkpoint says the check met its owner skill's pass result" in text
+    )
+
+
+def test_the_host_rule_matches_how_the_sdk_picks_it() -> None:
+    text = _text()
+    host = text.split("The host is the first one set of", maxsplit=1)[1].split("- ")[0]
+    order = [
+        host.index("`TRAIGENT_BACKEND_URL`"),
+        host.index("`TRAIGENT_API_URL`"),
+        host.index("the CLI login saved"),
+        host.index("`https://portal.traigent.ai`"),
+    ]
+    assert order == sorted(order)
+    assert "say so when it comes from a project file" in host
+    assert "Mode A (contacts the Traigent service: name the host and ask first)" in text
+
+
+def test_the_first_dry_run_follows_the_same_conditions() -> None:
+    text = _text()
+    assert "whether you may call the first dry run free" in text
+    assert "do not go on to the paid step without a dry run" in text
