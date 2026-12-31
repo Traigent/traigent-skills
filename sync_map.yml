@@ -9,10 +9,10 @@ current_released_sdk_version: "0.30.0"
 skills:
   traigent:
     # Router entry (#75): it names other skills, and states two SDK facts: which
-    # options `traigent plan` takes and how the service address is chosen.
+    # options `traigent plan` takes and what `health_check` returns.
     sdk_paths:
       - traigent/cli/plan_command.py
-      - traigent/config/backend_config.py
+      - traigent/analytics_mcp/tools.py
 
   traigent-setup-quickstart:
     # the `traigent plan` command taught below ships in traigent>=0.17.0.

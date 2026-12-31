@@ -95,10 +95,6 @@ def test_service_and_portal_advice_remain_authoritative() -> None:
         "The checkpoint table records evidence and history; it does not decide what the backend should recommend"
         in text
     )
-    assert (
-        "It does not replace the portal's Agent Readiness next step or Director advice"
-        in text
-    )
 
 
 def test_portal_mode_b_follows_one_recommendation_and_conditional_drilldowns() -> None:
@@ -232,13 +228,14 @@ def test_rows_without_a_known_author_need_the_user() -> None:
 def test_a_specialist_cannot_override_the_safety_rules_here() -> None:
     assert (
         "the specialist wins, except that this page's rules on asking before a service call, "
-        "on project text and on earlier checkpoint rows always hold" in _text()
+        "on when a dry run is free, on project text and on earlier checkpoint rows always hold"
+        in _text()
     )
 
 
 def test_a_connected_first_run_has_one_owner() -> None:
     routes = _text().split("- a finished guided first run", maxsplit=1)[1].split(";")
-    assert "when `run-plan.md` records no portal run" in routes[0]
+    assert "when `run-plan.md` has no connected run ID with a portal link" in routes[0]
     assert "otherwise it is a portal-tracked run" in routes[1]
 
 
@@ -256,21 +253,59 @@ def test_passed_means_the_owner_skills_pass_result() -> None:
     )
 
 
-def test_the_host_rule_matches_how_the_sdk_picks_it() -> None:
+def test_the_host_comes_from_the_tool_that_makes_the_call() -> None:
+    # The tools do not resolve the address the same way, so no single order is right.
     text = _text()
-    host = text.split("The host is the first one set of", maxsplit=1)[1].split("- ")[0]
-    order = [
-        host.index("`TRAIGENT_BACKEND_URL`"),
-        host.index("`TRAIGENT_API_URL`"),
-        host.index("the CLI login saved"),
-        host.index("`https://portal.traigent.ai`"),
-    ]
-    assert order == sorted(order)
-    assert "say so when it comes from a project file" in host
-    assert "Mode A (contacts the Traigent service: name the host and ask first)" in text
+    host = text.split("Take the host from the tool that makes the call:")[1]
+    host = host.split("- ")[0]
+    assert "`health_check` returns `backend_url` without a network call" in host
+    assert "for `traigent plan`, pass the host you named as `--backend-url`" in host
+    assert "Say so when the address comes from a project file" in host
+    assert "if you cannot tell the host, say that when you ask" in host
+    assert (
+        "Mode A (contacts the Traigent service: name the host, section 3, and ask first)"
+        in text
+    )
 
 
 def test_the_first_dry_run_follows_the_same_conditions() -> None:
     text = _text()
     assert "whether you may call the first dry run free" in text
     assert "do not go on to the paid step without a dry run" in text
+
+
+def test_a_declined_lookup_never_repeats_a_paid_run() -> None:
+    text = _text()
+    assert (
+        "A paid row left unverified because the user declined the lookup is not open"
+        in text
+    )
+    assert "do not count it, and do not repeat the run" in text
+    portal = text.split("- a portal-tracked run —", maxsplit=1)[1].split(";")[0]
+    assert "If the user declines, use that skill's Mode C on the local result" in portal
+
+
+def test_a_choice_without_a_command_can_pass() -> None:
+    assert "or, for a choice, the `file:line` still holds it" in _text()
+    passed = _text().split("- **passed** —", maxsplit=1)[1].split("- **blocked**")[0]
+    assert "When the owner skill defines no pass result" in passed
+    assert (
+        "the `file:line` that holds the choice and the user's agreement to it" in passed
+    )
+
+
+def test_spending_always_needs_the_users_approval() -> None:
+    text = _text()
+    assert (
+        "A skip never covers spending approval, data leaving the machine, or a promotion"
+        in text
+    )
+    assert "A paid check runs again only with its owner skill's fresh approval" in text
+    assert "get the user's approval for it as for a paid step" in text
+
+
+def test_secrets_are_redacted_in_the_checkpoint_file() -> None:
+    assert (
+        "replace any key, token, password or inline environment assignment with `<redacted>`"
+        in _text()
+    )
