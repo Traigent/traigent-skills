@@ -36,6 +36,8 @@ DOCUMENTED_SCORER_VALUE = (
 )
 # The last release that hands scorers the wrapper dict (Traigent/Traigent#2870).
 LAST_SDK_WITH_WRAPPER = "0.37.2"
+# Earlier releases raise TypeError when `with_usage(...)` gets an answer that is not text.
+FIRST_SDK_WITH_DICT_ANSWERS = "0.31.0"
 DATASET = (
     '{"input": {"question": "What is 2+2?"}, "output": "4"}\n'
     '{"input": {"question": "Capital of France?"}, "output": "Paris"}\n'
@@ -107,7 +109,7 @@ def dict_answer(answer, kind):
 
 out["answers"] = [
     dict_answer(answer, kind)
-    for answer in ("4", {"category": "billing"}, {"text": "hi", "label": "x"})
+    for answer in ["4"] + DICT_ANSWERS
     for kind in ("scoring", "metric")
 ]
 r = spine_form.optimize_sync(max_trials=1, algorithm="grid")
@@ -185,7 +187,11 @@ def test_documented_cost_forms_reach_results_total_cost(
     tmp_path: Path, sdk_027, sdk_version_label: str
 ) -> None:
     (tmp_path / "snippet.py").write_text(_with_usage_snippet(), encoding="utf-8")
-    data = _run(tmp_path, DRIVER)
+    takes_dicts = sdk_version_label == "develop" or Version(sdk_version_label) >= Version(
+        FIRST_SDK_WITH_DICT_ANSWERS
+    )
+    dict_answers = [{"category": "billing"}, {"text": "hi", "label": "x"}] if takes_dicts else []
+    data = _run(tmp_path, DRIVER.replace("DICT_ANSWERS", repr(dict_answers)))
     expected_total = 0.01 * 3
     assert data["documented"]["total_cost"] == pytest.approx(expected_total)
     assert data["documented"]["trial_cost"] == pytest.approx(expected_total)
@@ -205,8 +211,8 @@ def test_documented_cost_forms_reach_results_total_cost(
     assert data["spine"]["accuracy"] == pytest.approx(0.9 / 3)
     # The documented form is right for text and for answers that are dicts themselves, and
     # `scoring_function` receives the same value as `metric_functions`.
-    types = ["str", "str", "dict", "dict", "dict", "dict"]
-    expected = ["dict*"] * 6 if wrapped else types
+    types = ["str"] * 2 + ["dict"] * 2 * len(dict_answers)
+    expected = ["dict*"] * len(types) if wrapped else types
     assert data["answers"] == [[1.0, [received]] for received in expected]
     # Outside an optimization run `with_usage` hands back the plain text.
     assert data["outside"] is True
