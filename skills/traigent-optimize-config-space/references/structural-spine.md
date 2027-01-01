@@ -237,8 +237,10 @@ explicit through `default_config=BASELINE`, optimizes both accuracy and cost,
 records accuracy through a named `metric_functions` entry, and reads completed
 trials from `result.to_dataframe()`. Cost comes from the function: `run_agent`
 returns `traigent.with_usage(answer, total_cost=call_cost_usd)`, which reaches
-the trial's `cost`, `results.total_cost` and the cost cap. `accuracy_metric` then
-receives the wrapper dict, so it scores `output["text"]`. Do not register `cost`
+the trial's `cost`, `results.total_cost` and the cost cap. Depending on the SDK
+version, `accuracy_metric` receives the answer or a wrapper dict holding it under
+`"text"`, so for a string answer it scores
+`output["text"] if isinstance(output, dict) else output`. Do not register `cost`
 in `metric_functions` or return it in a metrics dict: it is an evaluator-reserved
 key and the value is dropped.
 

@@ -1,7 +1,7 @@
 """Function-side cost reporting must reach `results.total_cost`.
 
 Runs the optimize-run `traigent.with_usage` snippet, its tuple form, and the
-structural-spine form (custom accuracy metric reading the wrapper's text) on the
+structural-spine form (custom accuracy metric reading either shape) on the
 installed SDK. Each must report per-example cost x dataset size. Also keeps the
 Python skills from teaching reserved cost keys in the function's metrics.
 """
@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 from packaging.version import Version
 
+from .conftest import scorers_receive_usage_wrapper
 from .extract import _iter_fenced_blocks
 from .test_runnable_snippets import _offline_mock_env
 
@@ -131,7 +132,9 @@ def sdk_027(sdk_version_label: str) -> None:
         pytest.skip("function-side cost behaviour verified on SDK 0.27.0+")
 
 
-def test_documented_cost_forms_reach_results_total_cost(tmp_path: Path, sdk_027) -> None:
+def test_documented_cost_forms_reach_results_total_cost(
+    tmp_path: Path, sdk_027, sdk_version_label: str
+) -> None:
     (tmp_path / "snippet.py").write_text(_with_usage_snippet(), encoding="utf-8")
     data = _run(tmp_path, DRIVER)
     expected_total = 0.01 * 3
@@ -142,9 +145,10 @@ def test_documented_cost_forms_reach_results_total_cost(tmp_path: Path, sdk_027)
     assert data["tuple"]["latency_ms"] == pytest.approx(5.0)
     assert data["tuple"]["accuracy"] == pytest.approx(1 / 3)
     assert data["spine"]["total_cost"] == pytest.approx(expected_total)
-    # The custom metric ran (0.9 per match, not the built-in 1.0) on the wrapper dict,
-    # which is why the docs say to score output["text"].
-    assert data["spine"]["received"] == ["dict"]
+    # The custom metric ran (0.9 per match, not the built-in 1.0). It gets the wrapper
+    # dict or the text by SDK version, which is why the docs say to accept both.
+    received = "dict" if scorers_receive_usage_wrapper(sdk_version_label) else "str"
+    assert data["spine"]["received"] == [received]
     assert data["spine"]["accuracy"] == pytest.approx(0.9 / 3)
     # Outside an optimization run `with_usage` hands back the plain text.
     assert data["outside"] is True
