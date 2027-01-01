@@ -19,6 +19,7 @@ from pathlib import Path
 import pytest
 from packaging.version import Version
 
+from .conftest import scorers_receive_usage_wrapper
 from .extract import _iter_fenced_blocks
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -117,14 +118,17 @@ def test_recipe_cost_reaches_total_cost_without_reserved_key_warning(tmp_path: P
 
 
 def test_recipe_warns_custom_scorers_about_the_with_usage_wrapper() -> None:
-    # A custom scorer receives the with_usage result as a dict during optimization.
+    # Depending on the SDK version a custom scorer receives the text or the
+    # with_usage dict, so the recipe must teach the form that reads both.
     text = " ".join(RECIPE.read_text(encoding="utf-8").split())
     assert "with_usage" in text
-    assert 'output["text"]' in text
+    assert 'output["text"] if isinstance(output, dict) else output' in text
 
 
-def test_with_usage_scoring_contract_on_the_installed_sdk(tmp_path: Path) -> None:
-    """Built-in evaluator unwraps with_usage; a custom scorer gets the dict and must read ["text"]."""
+def test_with_usage_scoring_contract_on_the_installed_sdk(
+    tmp_path: Path, sdk_version_label: str
+) -> None:
+    """Built-in and text-aware scorers work everywhere; a naive one only once the SDK unwraps."""
     pytest.importorskip("traigent")
     (tmp_path / "home").mkdir()
     script = tmp_path / "probe.py"
@@ -187,4 +191,7 @@ def test_with_usage_scoring_contract_on_the_installed_sdk(tmp_path: Path) -> Non
     # 1 of 3 rows expects "4": the correct accuracy is 1/3, and every form reports $0.03.
     assert result["builtin"] == pytest.approx([1 / 3, 0.03])
     assert result["text_aware"] == pytest.approx([1 / 3, 0.03])
-    assert result["naive"] == pytest.approx([0.0, 0.03]), "the SDK now unwraps with_usage for custom scorers; update the recipe note"
+    naive_accuracy = 0.0 if scorers_receive_usage_wrapper(sdk_version_label) else 1 / 3
+    assert result["naive"] == pytest.approx([naive_accuracy, 0.03]), (
+        "what custom scorers receive changed; update the recipe note"
+    )

@@ -176,6 +176,17 @@ def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[None]):
     print(f"::error file={path},line={line}::{message}")
 
 
+# Releases before this one, 0.37.x patch releases included, hand custom scorers the
+# ``traigent.with_usage(...)`` wrapper dict; later SDKs pass the wrapped value.
+FIRST_RELEASE_UNWRAPPING_USAGE = Version("0.38.0")
+
+
+def scorers_receive_usage_wrapper(sdk_version_label: str) -> bool:
+    if sdk_version_label == "develop":
+        return False
+    return Version(sdk_version_label) < FIRST_RELEASE_UNWRAPPING_USAGE
+
+
 def skill_floor(sync_map: dict[str, Any], skill: str) -> str:
     skills = sync_map.get("skills") or {}
     entry = skills.get(skill) or {}
