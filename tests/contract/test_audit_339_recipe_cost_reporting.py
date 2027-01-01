@@ -116,15 +116,13 @@ def test_recipe_cost_reaches_total_cost_without_reserved_key_warning(tmp_path: P
             assert cost == pytest.approx(trial_total), trials
 
 
-def test_recipe_warns_custom_scorers_about_the_with_usage_wrapper() -> None:
-    # A custom scorer receives the with_usage result as a dict during optimization.
-    text = " ".join(RECIPE.read_text(encoding="utf-8").split())
-    assert "with_usage" in text
-    assert 'output["text"]' in text
-
-
 def test_with_usage_scoring_contract_on_the_installed_sdk(tmp_path: Path) -> None:
-    """Built-in evaluator unwraps with_usage; a custom scorer gets the dict and must read ["text"]."""
+    """The built-in evaluator and the documented scorer are right on every SDK.
+
+    A scorer that compares the value as is scores 0.0 where the SDK passes the wrapper
+    dict and is right where it passes the plain text. Which SDK does which is pinned in
+    test_audit_339_function_side_cost.py.
+    """
     pytest.importorskip("traigent")
     (tmp_path / "home").mkdir()
     script = tmp_path / "probe.py"
@@ -187,4 +185,6 @@ def test_with_usage_scoring_contract_on_the_installed_sdk(tmp_path: Path) -> Non
     # 1 of 3 rows expects "4": the correct accuracy is 1/3, and every form reports $0.03.
     assert result["builtin"] == pytest.approx([1 / 3, 0.03])
     assert result["text_aware"] == pytest.approx([1 / 3, 0.03])
-    assert result["naive"] == pytest.approx([0.0, 0.03]), "the SDK now unwraps with_usage for custom scorers; update the recipe note"
+    accuracy, total_cost = result["naive"]
+    assert total_cost == pytest.approx(0.03)
+    assert accuracy in (0.0, pytest.approx(1 / 3)), result

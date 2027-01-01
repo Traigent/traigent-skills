@@ -202,8 +202,11 @@ Mock mode has important limitations to be aware of:
      `traigent.testing.is_mock_mode_enabled()`, preferably in a dry-run-only wrapper or
      monkeypatch rather than in production agent code; the stub proves wiring, not parsing of real replies), or use a config-aware mock-only demo scorer. LiteLLM's `mock_response=`
      argument does not help on SDK 0.31.1: Traigent's interception overrides it
-     (Traigent/Traigent#2798). A scorer unwrapping `traigent.with_usage(...)` reads
-     `output["text"]` (see `traigent-boost-agent` `references/instrument-recipe.md`).
+     (Traigent/Traigent#2798). When the agent returns `traigent.with_usage(...)`, the
+     scorer reads
+     `output["text"] if isinstance(output, dict) and "__traigent_meta__" in output else output`:
+     SDK 0.37.2 and earlier pass a wrapper dict, later ones the plain text (see `traigent-boost-agent`
+     `references/instrument-recipe.md`).
 
 ## Example: CI/CD Pipeline
 

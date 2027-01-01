@@ -8,7 +8,7 @@ metadata:
   traigent-stage: optimize
   traigent-maturity: stable
   author: Nimrod
-  version: "1.0.14"
+  version: "1.0.15"
 ---
 
 # Traigent Configuration Space
@@ -405,7 +405,7 @@ if sat.status is SatStatus.UNSAT:
 elif sat.status is SatStatus.UNKNOWN:
     # Not proven either way. To actually check, make the space finite AND under the cap. Here that
     # means `Range(0.0, 1.0, step=0.1, ...)` for temperature plus a coarse
-    # `IntRange(100, 4096, step=512, ...)` for max_tokens (3,997 values alone keeps it over the
+    # `IntRange(512, 4096, step=512, ...)` for max_tokens (3,997 values alone keeps it over the
     # cap), which checks 176 combinations and returns SAT. Or spot-check with
     # space.validate({...}) on representative configs.
     ...

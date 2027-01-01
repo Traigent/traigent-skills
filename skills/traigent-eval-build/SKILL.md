@@ -8,7 +8,7 @@ metadata:
   traigent-stage: evaluation
   traigent-maturity: stable
   author: Nimrod
-  version: "1.0.26"
+  version: "1.0.27"
 ---
 
 # Traigent Build Evaluator
@@ -56,6 +56,8 @@ signal (see `traigent-eval-choose-metric` → "The no-gold track").
 Keep customer text local: a hosted judge would send the source text out, so say that when you choose a local scorer.
 
 ### Tier 2: scoring function
+
+If the agent returns `traigent.with_usage(...)`, score `output["text"] if isinstance(output, dict) and "__traigent_meta__" in output else output`: SDK 0.37.2 and earlier pass the scorer a wrapper dict, later ones the plain text.
 
 ```python
 import traigent

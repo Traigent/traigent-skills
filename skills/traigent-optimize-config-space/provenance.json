@@ -1,10 +1,10 @@
 {
   "schema": "skill-provenance/v1",
-  "doc_hash": "1164c3e3abbc1f1d",
+  "doc_hash": "368b9b5c8f327f67",
   "reference_hashes": {
     "references/constraints.md": "a35c82ac42e6d7c6",
     "references/parameter-types.md": "03c333a37aab008f",
-    "references/structural-spine.md": "621792a532462ab1"
+    "references/structural-spine.md": "5974c33f7ddda82e"
   },
   "entries": [
     {
@@ -232,6 +232,17 @@
       "doc_before_hash": "bfdea70e449cd4a3",
       "doc_after_hash": "1164c3e3abbc1f1d",
       "note": "Tell the user what a connected run sends when prompt text must stay private.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "even-step-and-scorer-value-2027-01-01",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2027-01-01T00:00:00Z",
+      "doc_before_hash": "1164c3e3abbc1f1d",
+      "doc_after_hash": "368b9b5c8f327f67",
+      "note": "The finite-space example uses an evenly divided range (512 to 4096, step 512): still 176 combinations. structural-spine.md reads the scorer's output on both SDK forms.",
       "source_type": "agent"
     }
   ]

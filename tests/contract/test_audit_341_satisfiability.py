@@ -65,7 +65,7 @@ def _config_space_example() -> str:
 # The UNKNOWN branch names the steps that make this example checkable.
 REMEDY_RE = re.compile(
     r"`Range\(0\.0, 1\.0, step=(?P<t>[0-9.]+), \.\.\.\)` for temperature.*?"
-    r"`IntRange\(100, 4096, step=(?P<k>[0-9]+), \.\.\.\)` for max_tokens",
+    r"`IntRange\((?P<low>[0-9]+), 4096, step=(?P<k>[0-9]+), \.\.\.\)` for max_tokens",
     re.DOTALL,
 )
 
@@ -74,12 +74,13 @@ def _remedied_example(example: str) -> str:
     text = SKILL.read_text(encoding="utf-8").replace("\n    # ", " ")
     match = REMEDY_RE.search(text)
     assert match, "the UNKNOWN branch no longer names a concrete remedy"
+    assert (4096 - int(match["low"])) % int(match["k"]) == 0, "the step misses the upper end"
     old_t = 'Range(0.0, 1.0, name="temperature"'
     old_k = 'IntRange(100, 4096, name="max_tokens"'
     assert example.count(old_t) == 1 and example.count(old_k) == 1
     return example.replace(
         old_t, f'Range(0.0, 1.0, step={match["t"]}, name="temperature"'
-    ).replace(old_k, f'IntRange(100, 4096, step={match["k"]}, name="max_tokens"')
+    ).replace(old_k, f'IntRange({match["low"]}, 4096, step={match["k"]}, name="max_tokens"')
 
 
 def test_skill_config_space_example_status_matches_docs(

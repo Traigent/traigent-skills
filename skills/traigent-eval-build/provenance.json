@@ -1,6 +1,6 @@
 {
   "schema": "skill-provenance/v1",
-  "doc_hash": "82e16463e141dc38",
+  "doc_hash": "d1005f9b940a1e24",
   "reference_hashes": {
     "references/evaluator-templates.md": "4557a4363b935c04"
   },
@@ -349,6 +349,17 @@
       "doc_before_hash": "fb984a2bcea5cda7",
       "doc_after_hash": "82e16463e141dc38",
       "note": "Example scorers treat None or non-string model output as a wrong answer.",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "with-usage-scorer-value-2027-01-01",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2027-01-01T00:00:00Z",
+      "doc_before_hash": "82e16463e141dc38",
+      "doc_after_hash": "d1005f9b940a1e24",
+      "note": "A custom scorer gets the with_usage wrapper dict on SDK 0.37.2 and earlier and the value itself after it (Traigent/Traigent#2870); the documented form reads both, dict answers included.",
       "source_type": "agent"
     }
   ]
