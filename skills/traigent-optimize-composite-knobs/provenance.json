@@ -1,6 +1,6 @@
 {
   "schema": "skill-provenance/v1",
-  "doc_hash": "abdf1d5e99a51da7",
+  "doc_hash": "efa0a7c29f5b2b3b",
   "reference_hashes": {
     "references/advanced-recipes.md": "8b80485ca22dc7f3",
     "references/pattern-catalog.md": "9def7ed36550a8df",
@@ -177,6 +177,17 @@
       "doc_before_hash": "d15b311226e8189b",
       "doc_after_hash": "abdf1d5e99a51da7",
       "note": "Quick Start checks result_kind before returning, so a failed stage fails the example instead of scoring the text \"None\" (#516).",
+      "source_type": "agent"
+    },
+    {
+      "edit_id": "with-usage-scorer-value-2027-01-01",
+      "op": "manual_edit",
+      "status": "accepted",
+      "run_id": null,
+      "timestamp": "2027-01-01T00:00:00Z",
+      "doc_before_hash": "abdf1d5e99a51da7",
+      "doc_after_hash": "efa0a7c29f5b2b3b",
+      "note": "A custom scorer gets the with_usage wrapper dict on SDK 0.37.2 and earlier and the value itself after it (Traigent/Traigent#2870); the documented form reads both, dict answers included.",
       "source_type": "agent"
     }
   ]

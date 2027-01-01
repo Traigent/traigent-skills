@@ -238,7 +238,10 @@ records accuracy through a named `metric_functions` entry, and reads completed
 trials from `result.to_dataframe()`. Cost comes from the function: `run_agent`
 returns `traigent.with_usage(answer, total_cost=call_cost_usd)`, which reaches
 the trial's `cost`, `results.total_cost` and the cost cap. `accuracy_metric` then
-receives the wrapper dict, so it scores `output["text"]`. Do not register `cost`
+receives a wrapper dict on SDK 0.37.2 and earlier, and the plain text after it, so
+it scores
+`output["text"] if isinstance(output, dict) and "__traigent_meta__" in output else output`.
+Do not register `cost`
 in `metric_functions` or return it in a metrics dict: it is an evaluator-reserved
 key and the value is dropped.
 

@@ -121,8 +121,8 @@ def _call_answer_model(question: str, cfg: dict) -> tuple[str, float]:
         # Built-in evaluator: expected outputs live in the JSONL rows and are
         # exact-matched against the function's unpacked `output` (it unwraps
         # the with_usage(...) result below). A custom scoring_function /
-        # metric_functions receives that with_usage result as a dict: score
-        # output["text"], or every example scores 0.0.
+        # metric_functions gets a wrapper dict or the plain text, depending on
+        # the SDK version: see the note on with_usage below the code.
         eval_dataset="evals/qa.jsonl",
     ),
     objectives=["accuracy", "cost"],
@@ -174,7 +174,7 @@ def answer_question(question: str):
 Notes:
 
 - `execute_composite(..., config=cfg, ...)` passes the config mapping as the item to stage runners. Close over the original function input, as shown with `question`.
-- The two-item tuple is intentional: the evaluator sees `output`, and numeric `metrics` ride the measures channel. Keep reserved keys (e.g. `accuracy`, `cost`, `total_cost`, `input_cost`, `output_cost`, `latency`, `score`) out of `metrics`: they are dropped with a "Skipping user metric ... reserved" WARNING. Report the cost your code computes with `traigent.with_usage(text, total_cost=usd)` as the first tuple element; outside optimization it returns `text` unchanged. The built-in evaluator scores the text inside it, but a custom `scoring_function` / `metric_functions` receives the wrapper dict during optimization and must read `output["text"]`.
+- The two-item tuple is intentional: the evaluator sees `output`, and numeric `metrics` ride the measures channel. Keep reserved keys (e.g. `accuracy`, `cost`, `total_cost`, `input_cost`, `output_cost`, `latency`, `score`) out of `metrics`: they are dropped with a "Skipping user metric ... reserved" WARNING. Report the cost your code computes with `traigent.with_usage(text, total_cost=usd)` as the first tuple element; outside optimization it returns `text` unchanged. The built-in evaluator scores the text inside it. A custom `scoring_function` / `metric_functions` receives a wrapper dict on SDK 0.37.2 and earlier, and the plain text after it (Traigent/Traigent#2870). Score `output["text"] if isinstance(output, dict) and "__traigent_meta__" in output else output`, which works on both, also when the answer itself is a dict (`with_usage` takes a dict from SDK 0.31.0 on). Reading only one form scores correct answers 0.0 or raises on the other.
 - Read per-trial results by objective name (`trial.metrics["accuracy"]`, `trial.metrics["cost"]`), not `score`: `score` mirrors a single built-in primary objective on SDKs after 0.21.3 only (see version-matrix: score-relocation). With `objectives=["accuracy", "cost"]` it is the weighted selection basis, not accuracy.
 - A failed model call raises (the `RuntimeError` above), so that example is failed, not empty. With `cost` an objective, strict cost accounting (a run turns it on for itself when `cost` is an objective and the variable is unset; mock runs included since SDK 0.31.0) treats a failed example that reported no cost as unmeasured and stops the run with `CostTrackingRequiredError`, whose message names the examples, instead of recording failed trials. That fails closed, never green; fix the failing call first. Set `TRAIGENT_STRICT_COST_ACCOUNTING=false` only to keep failed trials in the results: unpriced calls stay flagged `cost_unmeasured`, never $0.
 - If production code must keep returning `str`, keep this optimized function as the eval surface and expose `def answer_question_plain(question: str) -> str: return answer_question(question)[0]` only where needed.

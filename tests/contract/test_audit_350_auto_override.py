@@ -16,6 +16,9 @@ import ast
 import re
 from pathlib import Path
 
+import pytest
+from packaging.version import Version
+
 from .test_audit_349_fenced_blocks import (
     python_blocks,
     scoped_markdown,
@@ -129,3 +132,23 @@ def test_auto_override_lints_have_teeth() -> None:
     assert _listed_targets(
         "### Supported Auto-Discovery Targets\n\n- `a.B`\n- `c.d.E`, `f.G`\n\n## Next\n"
     ) == ["a.B", "c.d.E", "f.G"]
+
+
+def test_bare_framework_name_is_refused_as_the_page_says(
+    repo_root: Path, sdk_version_label: str
+) -> None:
+    traigent = pytest.importorskip("traigent")
+    from traigent.utils.exceptions import ConfigurationError
+
+    page = repo_root / "skills" / "traigent-setup-decorator" / "references" / "injection-modes.md"
+    assert page.read_text(encoding="utf-8").count("raises `ConfigurationError` since 0.28.0") == 2
+    if sdk_version_label != "develop" and Version(sdk_version_label) < Version("0.28.0"):
+        pytest.skip("earlier SDKs log a warning and do not override")
+    with pytest.raises(ConfigurationError, match="not a bare framework name"):
+        traigent.optimize(
+            eval_dataset=[{"input": {"q": "1"}, "output": "1"}],
+            objectives=["accuracy"],
+            configuration_space={"model": ["a", "b"]},
+            auto_override_frameworks=True,
+            framework_targets=["langchain"],
+        )(lambda q: q)

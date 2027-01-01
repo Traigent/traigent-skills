@@ -8,7 +8,7 @@ metadata:
   traigent-stage: optimize
   traigent-maturity: stable
   author: Nimrod
-  version: "1.1.7"
+  version: "1.1.8"
 ---
 
 # Traigent Composite Knobs
@@ -145,7 +145,9 @@ to the strong arm at 0.7.
 The evaluator unpacks exactly a two-item tuple `(output, metrics)` where `metrics` is numeric
 and identifier-keyed; other return shapes are not unpacked. `output` is scored by the built-in
 evaluator, or by your `scoring_function` / `metric_functions` (they receive the unpacked
-`output`), and the numeric `metrics` ride the measures channel. Do not return a score under a
+`output`; when that is a `traigent.with_usage(...)` result, score
+`output["text"] if isinstance(output, dict) and "__traigent_meta__" in output else output`,
+because SDK 0.37.2 and earlier pass a wrapper dict), and the numeric `metrics` ride the measures channel. Do not return a score under a
 reserved key (`RESERVED_METRIC_KEYS`, e.g. `accuracy`, `cost`, `latency`, `score`, `success`):
 such keys are dropped with a "Skipping user metric '<key>' ... reserved" WARNING. Use a
 `scoring_function`, or a non-reserved key with a matching `objectives=` entry.

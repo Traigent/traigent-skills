@@ -1,11 +1,12 @@
 {
   "schema_version": 1,
   "plugin": "traigent",
-  "plugin_version": "1.4.0",
+  "plugin_version": "1.5.0",
   "repository": "traigent-skills",
   "audience": "sdk-user",
   "topic": "agent-optimization",
   "skills": [
+    {"name": "traigent", "stage": "front-door", "maturity": "experimental"},
     {"name": "traigent-boost-agent", "stage": "front-door", "maturity": "stable"},
     {"name": "traigent-setup-audit", "stage": "front-door", "maturity": "experimental"},
     {"name": "traigent-setup-quickstart", "stage": "setup", "maturity": "stable"},
